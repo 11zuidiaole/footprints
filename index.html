@@ -443,7 +443,7 @@ function parseText(text) {
 }
 
 // geocoding: built-in list first, then OpenStreetMap
-const GEO_KEY = 'couple-geo-cache-v2';
+const GEO_KEY = 'couple-geo-cache-v3';
 let geoCache = {}; try { geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch (e) {}
 let lastNom = 0;
 const CJK = /[\u4e00-\u9fa5]/;
@@ -451,17 +451,17 @@ async function geocode(name) {
   if (!name) return null;
   const low = name.toLowerCase();
   const c = CITIES.find(c => c[0] === name || c[1].toLowerCase() === low) || CITIES.find(c => name.includes(c[0]) && c[0].length >= 2);
-  if (c) return { name: c[0], lat: c[2], lng: c[3], country: c[4] };
+  if (c) return { name: c[1], lat: c[2], lng: c[3], country: c[4] };
   if (geoCache[name]) return geoCache[name];
   const wait = 1100 - (Date.now() - lastNom); if (wait > 0) await new Promise(r => setTimeout(r, wait));
   lastNom = Date.now();
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&namedetails=1&accept-language=zh-CN,zh,en&q=' + encodeURIComponent(name));
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&namedetails=1&accept-language=en&q=' + encodeURIComponent(name));
   if (!r.ok) throw new Error('geo ' + r.status);
   const j = await r.json();
   if (!j[0]) return null;
   const nd = j[0].namedetails || {};
-  const zh = [nd['name:zh-Hans'], nd['name:zh-CN'], nd['name:zh-SG'], nd['name:zh'], j[0].name].find(x => x && CJK.test(x));
-  const nice = CJK.test(name) ? name : (zh ? zh.split(/[;；]/)[0] : name.replace(/(^|\s|-)([a-z])/g, (m, b, c) => b + c.toUpperCase()));
+  const en = [nd['name:en'], j[0].name].find(x => x && !CJK.test(x));
+  const nice = en ? en.split(/[;；]/)[0] : (CJK.test(name) ? name : name.replace(/(^|\s|-)([a-z])/g, (m, b, c) => b + c.toUpperCase()));
   const p = { name: nice.slice(0, 40), lat: +(+j[0].lat).toFixed(3), lng: +(+j[0].lon).toFixed(3), country: (j[0].address && j[0].address.country) || '' };
   geoCache[name] = p; try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {}
   return p;
@@ -546,21 +546,21 @@ if (SR) {
   };
 }
 
-/* ---------- one-time: turn English place names into Chinese ---------- */
+/* ---------- one-time: turn Chinese place names into English ---------- */
 let migrating = false;
 async function migrateNames() {
   if (migrating || !fs || !user) return;
-  const todo = trips.filter(t => !CJK.test(t.to.name) || (t.from && !CJK.test(t.from.name)));
+  const todo = trips.filter(t => CJK.test(t.to.name) || (t.from && CJK.test(t.from.name)));
   if (!todo.length) return;
   migrating = true;
-  const zhOf = async p => { if (!p || CJK.test(p.name)) return p; try { const r = await geocode(p.name); return r && CJK.test(r.name) ? { ...p, name: r.name } : p; } catch (e) { return p; } };
+  const zhOf = async p => { if (!p || !CJK.test(p.name)) return p; try { const r = await geocode(p.name); return r && !CJK.test(r.name) ? { ...p, name: r.name } : p; } catch (e) { return p; } };
   for (const t of todo) {
     const to = await zhOf(t.to), from = await zhOf(t.from);
     if (to.name !== t.to.name || (from && from.name !== t.from.name)) {
       try { await fs.collection('trips').doc(t.id).update(clean({ to, from })); } catch (e) {}
     }
   }
-  if (home && !CJK.test(home.name)) { const h = await zhOf(home); if (h.name !== home.name) setHome(h); }
+  if (home && CJK.test(home.name)) { const h = await zhOf(home); if (h.name !== home.name) setHome(h); }
   migrating = false;
 }
 
