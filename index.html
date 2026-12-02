@@ -5,94 +5,99 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>我们的足迹</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
 <style>
-/* VOICE: tender, night-time, two people's map — quiet, warm accents only on what they did together
-   IDEA: an airline route map at night, the kind printed in the back of an in-flight magazine, made personal
-   PICTURE: a live 3D globe of dotted land filling the screen, pink arcs and glowing pins for each trip
-   COLOUR and TYPE: deep night navy field, cool slate dots for land, rose #ff6b9a for routes, warm gold #ffd28a for home; Noto Serif SC title, Noto Sans SC body
-   LAYOUT: globe full-bleed; title + stats top-left; trip list as a right rail (bottom sheet on phones); input bar floating bottom-centre */
-:root{color-scheme:dark;--bg:#060b1f;--bg2:#0b1433;--ink:#eef1ff;--mute:#9aa4c7;--line:rgba(160,175,230,.16);--rose:#ff6b9a;--gold:#ffd28a;--panel:rgba(10,18,46,.78)}
+/* VOICE: tender and quiet, like a keepsake; two people, not a dashboard
+   IDEA: a dusk-lit postcard globe from a travel diary
+   PICTURE: a soft lilac globe at twilight, the countries you've been to blushing peach, thin cream-to-rose threads between places
+   COLOUR and TYPE: dusk plum #1d1631 to mauve, lilac land, peach-rose #f3a3b5 accent, cream #fff4e8; ZCOOL XiaoWei title, Noto Sans SC light body
+   LAYOUT: globe full-bleed; small title top-left with one line of counts; frosted list right (sheet on phones); one quiet input pill */
+:root{color-scheme:dark;--bg:#1d1631;--ink:#fff4e8;--mute:rgba(255,244,232,.6);--soft:rgba(255,244,232,.08);--rose:#f3a3b5;--peach:#ffcfb3;--panel:rgba(38,28,60,.55)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#0f1c4a 0%,var(--bg) 60%);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow:hidden}
-#globe{position:fixed;inset:0}
+body{margin:0;background:radial-gradient(90% 70% at 50% 35%,#3a2d5c 0%,#251c40 45%,#17112a 100%);color:var(--ink);font:300 16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+#globe{position:fixed;inset:0;touch-action:none}
 #globe canvas{outline:none}
-.top{position:fixed;top:0;left:0;padding:22px max(3vw,16px);pointer-events:none;z-index:3;max-width:min(560px,100%)}
-h1{font:900 clamp(30px,4.4vw,46px)/1.05 "Noto Serif SC",serif;margin:0;letter-spacing:.02em;text-wrap:balance}
-.sub{color:var(--mute);margin:6px 0 16px;font-size:15px}
-.stats{display:flex;gap:22px;flex-wrap:wrap}
-.stat b{display:block;font:600 28px/1.1 "Noto Serif SC",serif;color:var(--ink);font-variant-numeric:tabular-nums}
-.stat span{font-size:13px;color:var(--mute)}
-.stat.km b{color:var(--rose)}
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:170px;background:linear-gradient(rgba(23,17,42,.75),rgba(23,17,42,0));pointer-events:none;z-index:2}
+.top{position:fixed;top:0;left:0;padding:28px max(4vw,20px);pointer-events:none;z-index:3;max-width:min(520px,100%)}
+h1{font:400 clamp(32px,4vw,44px)/1.1 "ZCOOL XiaoWei","Noto Serif SC",serif;margin:0;letter-spacing:.08em}
+.sub{color:var(--mute);margin:8px 0 0;font-size:14px;letter-spacing:.04em}
+.sub b{font-weight:500;color:var(--peach)}
 /* trip list */
-.rail{position:fixed;top:16px;right:16px;bottom:104px;width:300px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;z-index:4;overflow:hidden}
-.rail h2{font:600 17px/1.2 "Noto Serif SC",serif;margin:0;padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:center}
-.rail h2 button{font-size:13px}
-.list{overflow-y:auto;padding:0 8px 10px;flex:1}
-.yr{font-size:13px;color:var(--gold);padding:12px 10px 4px;font-variant-numeric:tabular-nums}
-.trip{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;cursor:pointer}
-.trip:hover,.trip:focus-visible{background:rgba(255,107,154,.1);outline:none}
-.trip .d{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;width:4.4em}
-.trip .p{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trip .n{display:block;font-size:13px;color:var(--mute);font-weight:400;overflow:hidden;text-overflow:ellipsis}
-.trip .x{opacity:0;width:32px;height:32px;border:0;background:none;color:var(--mute);border-radius:8px;cursor:pointer;font-size:18px}
+.rail{position:fixed;top:20px;right:20px;bottom:110px;width:280px;background:var(--panel);backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2);border-radius:26px;display:flex;flex-direction:column;z-index:4;overflow:hidden;box-shadow:0 20px 60px rgba(10,5,25,.35)}
+.rail h2{font:400 19px/1.2 "ZCOOL XiaoWei",serif;letter-spacing:.1em;margin:0;padding:22px 22px 8px;display:flex;justify-content:space-between;align-items:center}
+.list{overflow-y:auto;padding:0 10px 12px;flex:1}
+.yr{font-size:12px;color:var(--rose);padding:16px 12px 4px;letter-spacing:.15em}
+.trip{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;cursor:pointer;transition:background .2s}
+.trip:hover,.trip:focus-visible{background:var(--soft);outline:none}
+.trip .d{font-size:12px;color:var(--mute);white-space:nowrap;width:4.2em}
+.trip .p{font-weight:400;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip .n{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.trip .x{opacity:0;width:32px;height:32px;border:0;background:none;color:var(--mute);border-radius:50%;cursor:pointer;font-size:18px}
 .trip:hover .x,.trip:focus-within .x{opacity:1}
-.x:hover{color:var(--rose);background:rgba(255,107,154,.12)}
-.empty{color:var(--mute);font-size:15px;padding:18px 12px;line-height:1.7}
-.home{border-top:1px solid var(--line);padding:12px 18px;font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center;justify-content:space-between}
-.home strong{color:var(--gold);font-weight:500}
-.acct{border-top:1px solid var(--line)}
+.x:hover{color:var(--rose);background:var(--soft)}
+.empty{color:var(--mute);font-size:14px;padding:16px 12px;line-height:1.9}
+.home{padding:12px 22px;font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center;justify-content:space-between}
+.home+.home{padding-top:0}
+.home:last-child{padding-bottom:18px}
+.home strong{color:var(--ink);font-weight:400}
+.acct{border-top:1px solid var(--soft);padding-top:14px}
 .acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* input */
-.bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(680px,calc(100% - 32px));z-index:5}
-form{display:flex;gap:8px;align-items:center;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
-form:focus-within{border-color:rgba(255,107,154,.55)}
-#q{flex:1;background:none;border:0;color:var(--ink);font:16px "Noto Sans SC",sans-serif;padding:10px 0;outline:none}
-#q::placeholder{color:#7480a8}
+.bar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));z-index:5}
+form{display:flex;gap:6px;align-items:center;background:var(--panel);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:999px;padding:6px 6px 6px 22px;box-shadow:0 16px 50px rgba(10,5,25,.4)}
+#q{flex:1;background:none;border:0;color:var(--ink);font:300 16px "Noto Sans SC",sans-serif;padding:10px 0;outline:none}
+#q::placeholder{color:rgba(255,244,232,.4)}
 button{font:inherit;color:inherit;cursor:pointer}
-.ib{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--ink);flex:none}
-.ib:focus-visible,.go:focus-visible,.lk:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.ib.on{background:var(--rose);color:#1a0610;animation:pulse 1.3s infinite}
-.go{height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--rose);color:#1a0610;font-weight:700;flex:none}
+.ib{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:var(--ink);flex:none}
+.ib:hover{background:var(--soft)}
+.ib:focus-visible,.go:focus-visible,.lk:focus-visible,.fab:focus-visible{outline:2px solid var(--peach);outline-offset:2px}
+.ib.on{background:var(--rose);color:#3a1d2a;animation:pulse 1.4s infinite}
+.go{height:44px;padding:0 22px;border-radius:999px;border:0;background:linear-gradient(135deg,var(--peach),var(--rose));color:#3a1d2a;font-weight:500;flex:none;letter-spacing:.08em}
 .go:disabled{opacity:.55;cursor:wait}
-.lk{background:none;border:0;color:var(--gold);padding:4px 6px;border-radius:6px;font-size:14px}
-.hint{text-align:center;font-size:13px;color:var(--mute);margin-top:8px;min-height:1.4em;text-shadow:0 1px 6px #000}
-.hint.err{color:#ffb4c8}
-.zoom{position:fixed;left:max(3vw,16px);bottom:28px;display:flex;flex-direction:column;gap:8px;z-index:4}
-.zoom .ib{background:var(--panel);border:1px solid var(--line);font-size:20px}
+.lk{background:none;border:0;color:var(--rose);padding:6px 8px;border-radius:999px;font-size:13px}
+.lk:hover{background:var(--soft)}
+.hint{text-align:center;font-size:12px;color:var(--mute);margin-top:10px;min-height:1.4em;letter-spacing:.03em}
+.hint.err{color:var(--peach)}
+.zoom{position:fixed;left:max(4vw,20px);bottom:30px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.zoom .ib{background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:18px;color:var(--mute)}
 /* pins on globe */
-.pin{position:relative;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;transition:opacity .25s}
-.pin i{display:block;width:10px;height:10px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 3px rgba(255,107,154,.25),0 0 14px var(--rose)}
-.pin.h i{background:var(--gold);box-shadow:0 0 0 3px rgba(255,210,138,.25),0 0 14px var(--gold)}
-.pin span{position:absolute;left:14px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13px;font-weight:500;color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000;pointer-events:none}
+.pin{position:relative;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;transition:opacity .3s}
+.pin i{display:block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px rgba(243,163,181,.55),0 0 16px rgba(243,163,181,.8)}
+.pin.h i{box-shadow:0 0 0 3px rgba(255,207,179,.6),0 0 16px rgba(255,207,179,.8)}
+.pin span{position:absolute;left:13px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;font-weight:400;color:var(--ink);background:rgba(29,22,49,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:2px 9px;border-radius:999px;pointer-events:none;letter-spacing:.04em}
 .pin.hide{opacity:0;pointer-events:none}
+.pin.nolabel span{opacity:0}
 /* dialog */
-.dlg{position:fixed;inset:0;background:rgba(3,6,18,.6);display:none;place-items:center;z-index:9;padding:16px}
+.dlg{position:fixed;inset:0;background:rgba(15,10,28,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;place-items:center;z-index:9;padding:16px}
 .dlg.open{display:grid}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(420px,100%)}
-.card h3{margin:0 0 6px;font:600 20px "Noto Serif SC",serif}
-.card p{margin:0 0 16px;color:var(--mute);font-size:14px}
-.card input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:16px "Noto Sans SC";padding:12px 14px;outline:none}
-.card input:focus{border-color:var(--gold)}
-.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-.ghost{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:none}
-.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:8px 10px 8px 18px;display:flex;gap:10px;align-items:center;z-index:8;transition:transform .3s;font-size:15px;max-width:calc(100% - 32px)}
+.card{background:#2a2045;border-radius:26px;padding:26px;width:min(400px,100%);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.card h3{margin:0 0 6px;font:400 22px "ZCOOL XiaoWei",serif;letter-spacing:.08em}
+.card p{margin:0 0 18px;color:var(--mute);font-size:13px}
+.card input{width:100%;background:var(--soft);border:0;border-radius:14px;color:var(--ink);font:300 16px "Noto Sans SC";padding:13px 16px;outline:none}
+.card input:focus{box-shadow:0 0 0 2px var(--rose)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.ghost{height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--soft)}
+.toast{position:fixed;left:50%;top:20px;transform:translate(-50%,-90px);background:rgba(42,32,69,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:999px;padding:8px 10px 8px 20px;display:flex;gap:10px;align-items:center;z-index:8;transition:transform .35s;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .toast.show{transform:translate(-50%,0)}
-.sheetbtn{display:none}
-@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,107,154,.18)}}
+.fabs,.xclose{display:none}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(243,163,181,.2)}}
 @media (prefers-reduced-motion:reduce){.ib.on{animation:none}.toast{transition:none}}
-@media (max-width:900px){.rail{width:260px}}
+@media (max-width:900px){.rail{width:250px}}
 @media (max-width:700px){
-  .top{padding:16px}
-  .stats{gap:16px}.stat b{font-size:22px}
-  .rail{top:auto;left:8px;right:8px;width:auto;bottom:96px;max-height:52vh;transform:translateY(calc(100% + 120px));transition:transform .3s}
+  .top{padding:22px 20px}
+  .rail{top:auto;left:10px;right:10px;width:auto;bottom:10px;max-height:62vh;transform:translateY(calc(100% + 40px));transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:6;background:rgba(38,28,60,.82)}
   .rail.open{transform:none}
-  .sheetbtn{display:grid;position:fixed;right:16px;bottom:96px;z-index:5;background:var(--panel);border:1px solid var(--line)}
+  .xclose{display:inline-grid;width:40px;height:40px;place-items:center;border:0;background:none;color:var(--mute);font-size:22px;margin:-8px -10px -8px 0}
   .zoom{display:none}
-  .bar{bottom:14px}
-  .go{padding:0 14px}
+  .fabs{display:flex;position:fixed;left:20px;right:20px;bottom:22px;gap:10px;justify-content:space-between;z-index:5}
+  .fab{height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--panel);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);display:flex;align-items:center;gap:8px;letter-spacing:.08em;box-shadow:0 12px 36px rgba(10,5,25,.35)}
+  .fab.add{background:linear-gradient(135deg,var(--peach),var(--rose));color:#3a1d2a;font-weight:500}
+  .bar{bottom:16px;transform:translate(-50%,calc(100% + 60px));transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:6}
+  .bar.show{transform:translateX(-50%)}
+  body.typing .fabs,body.sheet .fabs{display:none}
+  .go{padding:0 16px}
 }
 </style>
 </head>
@@ -101,29 +106,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <header class="top">
   <h1>我们的足迹</h1>
-  <p class="sub" id="sub">一起去过的地方，都在这颗地球上</p>
-  <div class="stats">
-    <div class="stat"><b id="sTrips">0</b><span>次旅行</span></div>
-    <div class="stat"><b id="sCities">0</b><span>座城市</span></div>
-    <div class="stat"><b id="sCountries">0</b><span>个国家/地区</span></div>
-    <div class="stat km"><b id="sKm">0</b><span>公里</span></div>
-  </div>
+  <p class="sub" id="sub">一起去过的地方</p>
 </header>
 
 <aside class="rail" id="rail">
-  <h2>记录 <button class="lk" id="fitAll" type="button">看全部</button></h2>
+  <h2>去过的地方 <span><button class="lk" id="fitAll" type="button">全部</button><button class="xclose" id="sheetX" type="button" aria-label="收起">×</button></span></h2>
   <div class="list" id="list"></div>
   <div class="home acct" id="acct" hidden><span id="who">未登录</span><button class="lk" id="authBtn" type="button">用 Google 登录</button></div>
   <div class="home"><span>出发地 <strong id="homeName">未设置</strong></span><button class="lk" id="homeBtn" type="button">修改</button></div>
 </aside>
-<button class="ib sheetbtn" id="sheetBtn" type="button" aria-label="打开记录列表">☰</button>
+<div class="fabs"><button class="fab" id="sheetBtn" type="button">☰ 记录</button><button class="fab add" id="addBtn" type="button">＋ 添加</button></div>
 
 <div class="zoom">
   <button class="ib" id="zin" type="button" aria-label="放大">+</button>
   <button class="ib" id="zout" type="button" aria-label="缩小">−</button>
 </div>
 
-<div class="bar">
+<div class="bar" id="bar">
   <form id="f" autocomplete="off">
     <input id="q" placeholder="比如：2025年5月一起去了京都" aria-label="输入一次旅行">
     <button class="ib" id="mic" type="button" aria-label="语音输入" hidden>
@@ -165,14 +164,15 @@ let countries = [];
 /* ---------- globe ---------- */
 const g = Globe({ animateIn: true })($('globe'))
   .backgroundColor('rgba(0,0,0,0)')
-  .showAtmosphere(true).atmosphereColor('#6f8cff').atmosphereAltitude(0.16)
-  .hexPolygonResolution(3).hexPolygonMargin(0.42).hexPolygonUseDots(true)
-  .hexPolygonColor(f => f.properties.v ? 'rgba(255,107,154,0.95)' : 'rgba(150,170,230,0.55)')
-  .arcColor(() => ['rgba(255,210,138,0.9)', 'rgba(255,107,154,1)'])
-  .arcStroke(0.55).arcAltitudeAutoScale(0.42)
-  .arcDashLength(0.5).arcDashGap(0.18).arcDashInitialGap(() => Math.random()).arcDashAnimateTime(2600)
+  .showAtmosphere(true).atmosphereColor('#f2a9c4').atmosphereAltitude(0.2)
+  .polygonAltitude(0.005).polygonsTransitionDuration(0)
+  .polygonCapColor(f => f.properties.v ? 'rgba(243,163,181,0.78)' : 'rgba(205,188,232,0.42)')
+  .polygonSideColor(() => 'rgba(0,0,0,0)').polygonStrokeColor(() => 'rgba(255,244,232,0.18)')
+  .arcColor(() => ['rgba(255,244,232,0.95)', 'rgba(243,163,181,1)'])
+  .arcStroke(0.32).arcAltitudeAutoScale(0.4)
+  .arcDashLength(0.4).arcDashGap(0.12).arcDashInitialGap(() => Math.random()).arcDashAnimateTime(4200)
   .arcLabel(a => `${esc(a.from.name)} → ${esc(a.to.name)}<br>${esc(a.date)}`)
-  .ringColor(() => t => `rgba(255,107,154,${1 - t})`).ringMaxRadius(3.2).ringPropagationSpeed(2).ringRepeatPeriod(1400)
+  .ringColor(() => t => `rgba(243,163,181,${0.9 - 0.9 * t})`).ringMaxRadius(3.2).ringPropagationSpeed(2).ringRepeatPeriod(1400)
   .htmlElementsData([]).htmlAltitude(0.005)
   .htmlElement(d => {
     const el = document.createElement('div');
@@ -185,7 +185,7 @@ const g = Globe({ animateIn: true })($('globe'))
     return el;
   });
 const mat = g.globeMaterial();
-mat.color.set('#0b1740'); mat.emissive && mat.emissive.set('#060d2a'); mat.shininess = 8;
+mat.color.set('#3a2d62'); mat.emissive && mat.emissive.set('#1c1536'); mat.shininess = 4;
 const spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ctl = null, idle;
 (function initCtl() {
@@ -203,6 +203,20 @@ addEventListener('resize', size); size();
 fetch('countries.json').then(r => r.json()).then(j => { countries = j.features; render(); }).catch(() => {});
 
 function fly(lat, lng, alt = 1.6) { pause(); g.pointOfView({ lat, lng, altitude: alt }, 1400); }
+// frame a set of places: close together -> zoom in, far apart -> pull back
+let didFit = false;
+function fitTo(pts, ms = 1400) {
+  pts = pts.filter(Boolean); if (!pts.length) return;
+  let x = 0, y = 0, z = 0;
+  for (const p of pts) { x += Math.cos(p.lat*R)*Math.cos(p.lng*R); y += Math.cos(p.lat*R)*Math.sin(p.lng*R); z += Math.sin(p.lat*R); }
+  const lat = Math.atan2(z, Math.hypot(x, y)) / R, lng = Math.atan2(y, x) / R;
+  const c = { lat, lng };
+  const maxAng = Math.max(...pts.map(p => km(c, p) / 6371));
+  const theta = maxAng * 1.6 + 9 * R;
+  const tanH = 0.466 * Math.min(1, innerWidth / innerHeight);
+  const alt = Math.min(2.8, Math.max(0.6, theta / tanH));
+  pause(); g.pointOfView({ lat, lng, altitude: alt }, ms);
+}
 $('zin').onclick = () => { const p = g.pointOfView(); pause(); g.pointOfView({ ...p, altitude: Math.max(0.25, p.altitude * 0.7) }, 400); };
 $('zout').onclick = () => { const p = g.pointOfView(); pause(); g.pointOfView({ ...p, altitude: Math.min(6, p.altitude / 0.7) }, 400); };
 
@@ -210,8 +224,10 @@ $('zout').onclick = () => { const p = g.pointOfView(); pause(); g.pointOfView({ 
 const R = Math.PI / 180;
 (function hideBack() {
   const p = g.pointOfView();
+  const crowd = p.altitude > 1.5 && pinEls.length > 5;
   for (const d of pinEls) {
     if (!d.el) continue;
+    d.el.classList.toggle('nolabel', crowd);
     const c = Math.sin(p.lat*R)*Math.sin(d.lat*R) + Math.cos(p.lat*R)*Math.cos(d.lat*R)*Math.cos((p.lng-d.lng)*R);
     d.el.classList.toggle('hide', c < 0.22);
   }
@@ -255,8 +271,11 @@ function render() {
   }
   pinEls = [...places.values()];
   g.htmlElementsData(pinEls);
-  const arcs = sorted.filter(t => t.from && km(t.from, t.to) > 30).map(t => ({
-    ...t, startLat: t.from.lat, startLng: t.from.lng, endLat: t.to.lat, endLng: t.to.lng }));
+  const arcs = [];
+  sorted.forEach((t, i) => {
+    const from = t.from || (i ? sorted[i - 1].to : null);
+    if (from && km(from, t.to) > 30) arcs.push({ ...t, from, startLat: from.lat, startLng: from.lng, endLat: t.to.lat, endLng: t.to.lng });
+  });
   g.arcsData(arcs);
   const last = sorted[sorted.length - 1];
   g.ringsData(last ? [{ lat: last.to.lat, lng: last.to.lng }] : []);
@@ -265,13 +284,12 @@ function render() {
   const visited = new Set();
   for (const t of sorted) { const f = countryAt(t.to.lat, t.to.lng); if (f) visited.add(f.properties.n); else if (t.to.country) visited.add(t.to.country); }
   for (const f of countries) f.properties.v = visited.has(f.properties.n);
-  if (countries.length) g.hexPolygonsData(countries.slice());
+  if (countries.length) g.polygonsData(countries.slice());
+  if (!didFit && sorted.length) { didFit = true; fitTo(sorted.map(t => t.to), 1800); }
 
   // stats
-  $('sTrips').textContent = sorted.length;
-  $('sCities').textContent = new Set(sorted.map(t => t.to.name)).size;
-  $('sCountries').textContent = visited.size;
-  $('sKm').textContent = Math.round(arcs.reduce((s, a) => s + km(a.from, a.to), 0)).toLocaleString('zh-CN');
+  const nc = new Set(sorted.map(t => t.to.name)).size;
+  $('sub').innerHTML = sorted.length ? `一起去过 <b>${nc}</b> 座城市 · <b>${visited.size}</b> 个国家` : '一起去过的地方';
   $('homeName').textContent = home ? home.name : '未设置';
 
   // list, newest first, grouped by year
@@ -295,17 +313,20 @@ $('list').addEventListener('click', e => {
   const del = e.target.closest('[data-del]');
   if (del) { removeTrip(del.dataset.del); return; }
   const row = e.target.closest('.trip');
-  if (row) { const t = trips.find(x => x.id === row.dataset.id); if (t) { fly(t.to.lat, t.to.lng, 1.3); $('rail').classList.remove('open'); } }
+  if (row) { const t = trips.find(x => x.id === row.dataset.id); if (t) { fitTo([t.from, t.to]); openSheet(false); } }
 });
 $('list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('trip')) e.target.click(); });
 $('fitAll').onclick = () => {
   if (!trips.length) return;
-  const pts = trips.map(t => t.to);
-  const lat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
-  const x = pts.reduce((s, p) => s + Math.cos(p.lng*R), 0), y = pts.reduce((s, p) => s + Math.sin(p.lng*R), 0);
-  fly(lat, Math.atan2(y, x) / R, 2.6);
+  fitTo(trips.map(t => t.to)); openSheet(false);
 };
-$('sheetBtn').onclick = () => $('rail').classList.toggle('open');
+const mob = () => innerWidth <= 700;
+const openSheet = v => { $('rail').classList.toggle('open', v); document.body.classList.toggle('sheet', v); if (v) showBar(false); };
+const showBar = v => { $('bar').classList.toggle('show', v); document.body.classList.toggle('typing', v); if (v) { openSheet(false); setTimeout(() => $('q').focus(), 50); } else $('q').blur(); };
+$('sheetBtn').onclick = () => openSheet(true);
+$('sheetX').onclick = () => openSheet(false);
+$('addBtn').onclick = () => showBar(true);
+$('globe').addEventListener('pointerdown', () => { if (!mob()) return; openSheet(false); if (!$('q').value.trim() && !listening) showBar(false); });
 
 /* ---------- storage ---------- */
 const CFG = window.FIREBASE_CONFIG;
@@ -398,7 +419,8 @@ async function geocode(name) {
   if (!r.ok) throw new Error('geo ' + r.status);
   const j = await r.json();
   if (!j[0]) return null;
-  const p = { name: name.slice(0, 40), lat: +(+j[0].lat).toFixed(3), lng: +(+j[0].lon).toFixed(3), country: (j[0].address && j[0].address.country) || '' };
+  const nice = /[\u4e00-\u9fa5]/.test(name) ? name : name.replace(/(^|\s|-)([a-z])/g, (m, b, c) => b + c.toUpperCase());
+  const p = { name: nice.slice(0, 40), lat: +(+j[0].lat).toFixed(3), lng: +(+j[0].lon).toFixed(3), country: (j[0].address && j[0].address.country) || '' };
   geoCache[name] = p; try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {}
   return p;
 }
@@ -436,8 +458,9 @@ $('f').addEventListener('submit', async e => {
   if (!added.length) { hint(`没找到“${missed.join('、')}”，换个写法试试，比如加上国家`, true); return; }
   await addTrips(added);
   $('q').value = '';
+  if (mob()) showBar(false);
   const t0 = added[added.length - 1];
-  fly(t0.to.lat, t0.to.lng, 1.5);
+  fitTo(added.flatMap(t => [t.from, t.to]));
   hint(missed.length ? `没找到：${missed.join('、')}` : (added.length > 1 ? `加了 ${added.length} 段旅行` : `${t0.date || '没写时间'} · ${t0.to.name} 已标在地图上`), !!missed.length);
   toast(`添加了 ${added.map(t => t.to.name).join('、')}`, () => {
     const ids = new Set(added.map(t => t.id)); trips = trips.filter(t => !ids.has(t.id)); saveLocal(); render();
