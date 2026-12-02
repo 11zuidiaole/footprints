@@ -72,6 +72,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pin.h i{box-shadow:0 0 0 3px rgba(255,207,179,.6),0 0 16px rgba(255,207,179,.8)}
 .pin span{position:absolute;left:13px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;font-weight:400;color:var(--ink);background:rgba(29,22,49,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:2px 9px;border-radius:999px;pointer-events:none;letter-spacing:.04em}
 .pin.hide{opacity:0;pointer-events:none}
+.pop{position:fixed;z-index:7;min-width:170px;max-width:260px;background:rgba(42,32,69,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:18px;padding:14px 16px 12px;box-shadow:0 16px 40px rgba(10,5,25,.45);pointer-events:auto;animation:popin .2s ease-out}
+.pop h4{margin:0 0 8px;font:400 18px/1.2 "ZCOOL XiaoWei",serif;letter-spacing:.06em}
+.pop ul{list-style:none;margin:0;padding:0}
+.pop li{display:flex;gap:10px;align-items:baseline;padding:4px 0;font-size:14px}
+.pop li b{font-weight:400;color:var(--peach);white-space:nowrap}
+.pop li span{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+@keyframes popin{from{opacity:0;transform:translateY(4px)}}
 .pin.nolabel span{opacity:0}
 /* dialog */
 .dlg{position:fixed;inset:0;background:rgba(15,10,28,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;place-items:center;z-index:9;padding:16px}
@@ -186,7 +193,6 @@ const g = Globe({ animateIn: true })($('globe'))
     el.innerHTML = '<i></i><span></span>';
     el.querySelector('span').textContent = d.name + (d.count > 1 ? ' ×' + d.count : '');
     el.title = d.home ? '出发地' : d.dates.join('、');
-    el.onclick = () => fly(d.lat, d.lng, 1.2);
     d.el = el;
     return el;
   });
@@ -271,6 +277,54 @@ function overlay() {
 (function loop() { overlay(); requestAnimationFrame(loop); })();
 g.onZoom(() => overlay());
 
+/* ---------- tap a place to see when you went ---------- */
+const fmtDate = d => !d ? '没写时间' : d.length >= 10 ? `${d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8, 10)}日` : d.length >= 7 ? `${d.slice(0, 4)}年${+d.slice(5, 7)}月` : `${d.slice(0, 4)}年`;
+let pop = null, tap = null, ptrs = 0;
+function closePop() { if (pop) { pop.remove(); pop = null; } }
+function showPop(d) {
+  closePop(); pause();
+  pop = document.createElement('div'); pop.className = 'pop';
+  const h = document.createElement('h4'); h.textContent = d.name; pop.appendChild(h);
+  const ul = document.createElement('ul');
+  const items = d.home && !(d.trips || []).length ? [{ date: null, note: '出发地' }] : [...(d.trips || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  for (const t of items) {
+    const li = document.createElement('li');
+    const b = document.createElement('b'); b.textContent = t.date === null ? '出发地' : fmtDate(t.date); li.appendChild(b);
+    if (t.note && t.date !== null) { const sp = document.createElement('span'); sp.textContent = t.note; li.appendChild(sp); }
+    ul.appendChild(li);
+  }
+  pop.appendChild(ul); document.body.appendChild(pop);
+  const r = d.el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let x = r.left, y = r.top - ph - 10;
+  if (y < 12) y = r.bottom + 10;
+  x = Math.max(12, Math.min(innerWidth - pw - 12, x));
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+}
+function hitPin(x, y) {
+  let best = null, bd = 1e9;
+  for (const d of pinEls) {
+    if (!d.el || d.el.classList.contains('hide')) continue;
+    for (const part of d.el.children) {
+      const r = part.getBoundingClientRect(); if (!r.width) continue;
+      const dx = Math.max(r.left - 10 - x, 0, x - r.right - 10), dy = Math.max(r.top - 10 - y, 0, y - r.bottom - 10);
+      const dist = Math.hypot(dx, dy);
+      if (dist === 0) { const c = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2); if (c < bd) { bd = c; best = d; } }
+    }
+  }
+  return best;
+}
+$('globe').addEventListener('pointerdown', e => { if (e.isPrimary) ptrs = 0; ptrs++; tap = ptrs === 1 ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+addEventListener('pointerup', e => {
+  ptrs = Math.max(0, ptrs - 1);
+  if (!tap) return;
+  const moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y), quick = Date.now() - tap.t < 450;
+  tap = null;
+  if (moved > 10 || !quick) { closePop(); return; }
+  const d = hitPin(e.clientX, e.clientY);
+  if (d) showPop(d); else closePop();
+});
+addEventListener('pointercancel', () => { ptrs = Math.max(0, ptrs - 1); tap = null; });
+
 /* ---------- geometry ---------- */
 function inRing(lng, lat, ring) {
   let ins = false;
@@ -303,7 +357,7 @@ function render() {
   for (const t of sorted) {
     const k = key(t.to);
     const cur = places.get(k) || { ...t.to, count: 0, dates: [] };
-    cur.count++; cur.dates.push(t.date || '');
+    cur.count++; cur.dates.push(t.date || ''); (cur.trips = cur.trips || []).push(t);
     places.set(k, cur);
   }
   pinEls = [...places.values()];
