@@ -68,7 +68,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .zoom .ib{background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:18px;color:var(--mute)}
 /* pins on globe */
 .pin{position:relative;transform:translate(-50%,-50%);pointer-events:none;cursor:pointer;transition:opacity .3s}
-.pin i{pointer-events:auto;display:block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px rgba(243,163,181,.55),0 0 16px rgba(243,163,181,.8)}
+.pin i{pointer-events:none;display:block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px rgba(243,163,181,.55),0 0 16px rgba(243,163,181,.8)}
 .pin.h i{box-shadow:0 0 0 3px rgba(255,207,179,.6),0 0 16px rgba(255,207,179,.8)}
 .pin span{position:absolute;left:13px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;font-weight:400;color:var(--ink);background:rgba(29,22,49,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:2px 9px;border-radius:999px;pointer-events:none;letter-spacing:.04em}
 .pin.hide{opacity:0;pointer-events:none}
@@ -192,8 +192,6 @@ const g = Globe({ animateIn: true })($('globe'))
   });
 const mat = g.globeMaterial();
 mat.color.set('#3a2d62'); mat.emissive && mat.emissive.set('#1c1536'); mat.shininess = 4;
-// stop Safari from zooming the whole page when pinching the globe
-['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 const spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ctl = null, idle;
 (function initCtl() {
