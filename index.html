@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我们的足迹</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, night-time, two people's map — quiet, warm accents only on what they did together
+   IDEA: an airline route map at night, the kind printed in the back of an in-flight magazine, made personal
+   PICTURE: a live 3D globe of dotted land filling the screen, pink arcs and glowing pins for each trip
+   COLOUR and TYPE: deep night navy field, cool slate dots for land, rose #ff6b9a for routes, warm gold #ffd28a for home; Noto Serif SC title, Noto Sans SC body
+   LAYOUT: globe full-bleed; title + stats top-left; trip list as a right rail (bottom sheet on phones); input bar floating bottom-centre */
+:root{color-scheme:dark;--bg:#060b1f;--bg2:#0b1433;--ink:#eef1ff;--mute:#9aa4c7;--line:rgba(160,175,230,.16);--rose:#ff6b9a;--gold:#ffd28a;--panel:rgba(10,18,46,.78)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#0f1c4a 0%,var(--bg) 60%);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow:hidden}
+#globe{position:fixed;inset:0}
+#globe canvas{outline:none}
+.top{position:fixed;top:0;left:0;padding:22px max(3vw,16px);pointer-events:none;z-index:3;max-width:min(560px,100%)}
+h1{font:900 clamp(30px,4.4vw,46px)/1.05 "Noto Serif SC",serif;margin:0;letter-spacing:.02em;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 16px;font-size:15px}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stat b{display:block;font:600 28px/1.1 "Noto Serif SC",serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.km b{color:var(--rose)}
+/* trip list */
+.rail{position:fixed;top:16px;right:16px;bottom:104px;width:300px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;z-index:4;overflow:hidden}
+.rail h2{font:600 17px/1.2 "Noto Serif SC",serif;margin:0;padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:center}
+.rail h2 button{font-size:13px}
+.list{overflow-y:auto;padding:0 8px 10px;flex:1}
+.yr{font-size:13px;color:var(--gold);padding:12px 10px 4px;font-variant-numeric:tabular-nums}
+.trip{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;cursor:pointer}
+.trip:hover,.trip:focus-visible{background:rgba(255,107,154,.1);outline:none}
+.trip .d{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;width:4.4em}
+.trip .p{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip .n{display:block;font-size:13px;color:var(--mute);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.trip .x{opacity:0;width:32px;height:32px;border:0;background:none;color:var(--mute);border-radius:8px;cursor:pointer;font-size:18px}
+.trip:hover .x,.trip:focus-within .x{opacity:1}
+.x:hover{color:var(--rose);background:rgba(255,107,154,.12)}
+.empty{color:var(--mute);font-size:15px;padding:18px 12px;line-height:1.7}
+.home{border-top:1px solid var(--line);padding:12px 18px;font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center;justify-content:space-between}
+.home strong{color:var(--gold);font-weight:500}
+.acct{border-top:1px solid var(--line)}
+.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* input */
+.bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(680px,calc(100% - 32px));z-index:5}
+form{display:flex;gap:8px;align-items:center;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+form:focus-within{border-color:rgba(255,107,154,.55)}
+#q{flex:1;background:none;border:0;color:var(--ink);font:16px "Noto Sans SC",sans-serif;padding:10px 0;outline:none}
+#q::placeholder{color:#7480a8}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--ink);flex:none}
+.ib:focus-visible,.go:focus-visible,.lk:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ib.on{background:var(--rose);color:#1a0610;animation:pulse 1.3s infinite}
+.go{height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--rose);color:#1a0610;font-weight:700;flex:none}
+.go:disabled{opacity:.55;cursor:wait}
+.lk{background:none;border:0;color:var(--gold);padding:4px 6px;border-radius:6px;font-size:14px}
+.hint{text-align:center;font-size:13px;color:var(--mute);margin-top:8px;min-height:1.4em;text-shadow:0 1px 6px #000}
+.hint.err{color:#ffb4c8}
+.zoom{position:fixed;left:max(3vw,16px);bottom:28px;display:flex;flex-direction:column;gap:8px;z-index:4}
+.zoom .ib{background:var(--panel);border:1px solid var(--line);font-size:20px}
+/* pins on globe */
+.pin{position:relative;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;transition:opacity .25s}
+.pin i{display:block;width:10px;height:10px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 3px rgba(255,107,154,.25),0 0 14px var(--rose)}
+.pin.h i{background:var(--gold);box-shadow:0 0 0 3px rgba(255,210,138,.25),0 0 14px var(--gold)}
+.pin span{position:absolute;left:14px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13px;font-weight:500;color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000;pointer-events:none}
+.pin.hide{opacity:0;pointer-events:none}
+/* dialog */
+.dlg{position:fixed;inset:0;background:rgba(3,6,18,.6);display:none;place-items:center;z-index:9;padding:16px}
+.dlg.open{display:grid}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(420px,100%)}
+.card h3{margin:0 0 6px;font:600 20px "Noto Serif SC",serif}
+.card p{margin:0 0 16px;color:var(--mute);font-size:14px}
+.card input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:16px "Noto Sans SC";padding:12px 14px;outline:none}
+.card input:focus{border-color:var(--gold)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.ghost{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:none}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:8px 10px 8px 18px;display:flex;gap:10px;align-items:center;z-index:8;transition:transform .3s;font-size:15px;max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0)}
+.sheetbtn{display:none}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,107,154,.18)}}
+@media (prefers-reduced-motion:reduce){.ib.on{animation:none}.toast{transition:none}}
+@media (max-width:900px){.rail{width:260px}}
+@media (max-width:700px){
+  .top{padding:16px}
+  .stats{gap:16px}.stat b{font-size:22px}
+  .rail{top:auto;left:8px;right:8px;width:auto;bottom:96px;max-height:52vh;transform:translateY(calc(100% + 120px));transition:transform .3s}
+  .rail.open{transform:none}
+  .sheetbtn{display:grid;position:fixed;right:16px;bottom:96px;z-index:5;background:var(--panel);border:1px solid var(--line)}
+  .zoom{display:none}
+  .bar{bottom:14px}
+  .go{padding:0 14px}
+}
+</style>
+</head>
+<body>
+<div id="globe" aria-label="可旋转的旅行地球"></div>
+
+<header class="top">
+  <h1>我们的足迹</h1>
+  <p class="sub" id="sub">一起去过的地方，都在这颗地球上</p>
+  <div class="stats">
+    <div class="stat"><b id="sTrips">0</b><span>次旅行</span></div>
+    <div class="stat"><b id="sCities">0</b><span>座城市</span></div>
+    <div class="stat"><b id="sCountries">0</b><span>个国家/地区</span></div>
+    <div class="stat km"><b id="sKm">0</b><span>公里</span></div>
+  </div>
+</header>
+
+<aside class="rail" id="rail">
+  <h2>记录 <button class="lk" id="fitAll" type="button">看全部</button></h2>
+  <div class="list" id="list"></div>
+  <div class="home acct" id="acct" hidden><span id="who">未登录</span><button class="lk" id="authBtn" type="button">用 Google 登录</button></div>
+  <div class="home"><span>出发地 <strong id="homeName">未设置</strong></span><button class="lk" id="homeBtn" type="button">修改</button></div>
+</aside>
+<button class="ib sheetbtn" id="sheetBtn" type="button" aria-label="打开记录列表">☰</button>
+
+<div class="zoom">
+  <button class="ib" id="zin" type="button" aria-label="放大">+</button>
+  <button class="ib" id="zout" type="button" aria-label="缩小">−</button>
+</div>
+
+<div class="bar">
+  <form id="f" autocomplete="off">
+    <input id="q" placeholder="比如：2025年5月一起去了京都" aria-label="输入一次旅行">
+    <button class="ib" id="mic" type="button" aria-label="语音输入" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <button class="go" id="go" type="submit">添加</button>
+  </form>
+  <div class="hint" id="hint">可以一次说好几段，例如“去年国庆去了成都，今年3月从上海飞巴黎”</div>
+</div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <form class="card" id="homeForm">
+    <h3 id="dlgT">设置出发地</h3>
+    <p>没写“从哪出发”的旅行，航线会从这里画出。</p>
+    <input id="homeIn" placeholder="比如：圣路易斯 / 上海">
+    <div class="row"><button class="ghost" type="button" id="dlgX">取消</button><button class="go" type="submit" id="homeGo">保存</button></div>
+  </form>
+</div>
+
+<div class="toast" id="toast"><span id="toastT"></span><button class="lk" id="undo" type="button">撤销</button></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="globe.gl.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = 'couple-trips-v1';
+
+// small offline gazetteer, used only if the Claude lookup isn't available
+const CITIES = [["北京","Beijing",39.90,116.40,"China"],["上海","Shanghai",31.23,121.47,"China"],["广州","Guangzhou",23.13,113.26,"China"],["深圳","Shenzhen",22.54,114.06,"China"],["成都","Chengdu",30.57,104.07,"China"],["重庆","Chongqing",29.56,106.55,"China"],["杭州","Hangzhou",30.27,120.16,"China"],["西安","Xi'an",34.34,108.94,"China"],["南京","Nanjing",32.06,118.80,"China"],["厦门","Xiamen",24.48,118.09,"China"],["三亚","Sanya",18.25,109.51,"China"],["大理","Dali",25.61,100.27,"China"],["丽江","Lijiang",26.86,100.23,"China"],["昆明","Kunming",25.04,102.71,"China"],["长沙","Changsha",28.23,112.94,"China"],["武汉","Wuhan",30.59,114.31,"China"],["青岛","Qingdao",36.07,120.38,"China"],["哈尔滨","Harbin",45.80,126.53,"China"],["拉萨","Lhasa",29.65,91.17,"China"],["香港","Hong Kong",22.32,114.17,"China"],["澳门","Macau",22.20,113.54,"China"],["台北","Taipei",25.03,121.57,"Taiwan"],["东京","Tokyo",35.68,139.69,"Japan"],["大阪","Osaka",34.69,135.50,"Japan"],["京都","Kyoto",35.01,135.77,"Japan"],["北海道","Sapporo",43.06,141.35,"Japan"],["札幌","Sapporo",43.06,141.35,"Japan"],["冲绳","Okinawa",26.21,127.68,"Japan"],["首尔","Seoul",37.57,126.98,"South Korea"],["济州岛","Jeju",33.50,126.53,"South Korea"],["曼谷","Bangkok",13.76,100.50,"Thailand"],["清迈","Chiang Mai",18.79,98.98,"Thailand"],["普吉岛","Phuket",7.88,98.39,"Thailand"],["新加坡","Singapore",1.35,103.82,"Singapore"],["巴厘岛","Bali",-8.41,115.19,"Indonesia"],["吉隆坡","Kuala Lumpur",3.14,101.69,"Malaysia"],["河内","Hanoi",21.03,105.85,"Vietnam"],["胡志明市","Ho Chi Minh City",10.82,106.63,"Vietnam"],["马尔代夫","Maldives",3.20,73.22,"Maldives"],["迪拜","Dubai",25.20,55.27,"United Arab Emirates"],["伦敦","London",51.51,-0.13,"United Kingdom"],["爱丁堡","Edinburgh",55.95,-3.19,"United Kingdom"],["巴黎","Paris",48.86,2.35,"France"],["尼斯","Nice",43.70,7.27,"France"],["罗马","Rome",41.90,12.50,"Italy"],["佛罗伦萨","Florence",43.77,11.26,"Italy"],["威尼斯","Venice",45.44,12.32,"Italy"],["米兰","Milan",45.46,9.19,"Italy"],["巴塞罗那","Barcelona",41.39,2.17,"Spain"],["马德里","Madrid",40.42,-3.70,"Spain"],["里斯本","Lisbon",38.72,-9.14,"Portugal"],["阿姆斯特丹","Amsterdam",52.37,4.90,"Netherlands"],["柏林","Berlin",52.52,13.40,"Germany"],["慕尼黑","Munich",48.14,11.58,"Germany"],["布拉格","Prague",50.08,14.44,"Czechia"],["维也纳","Vienna",48.21,16.37,"Austria"],["苏黎世","Zurich",47.38,8.54,"Switzerland"],["因特拉肯","Interlaken",46.69,7.86,"Switzerland"],["雷克雅未克","Reykjavik",64.15,-21.94,"Iceland"],["冰岛","Reykjavik",64.15,-21.94,"Iceland"],["圣托里尼","Santorini",36.39,25.46,"Greece"],["雅典","Athens",37.98,23.73,"Greece"],["伊斯坦布尔","Istanbul",41.01,28.98,"Turkey"],["开罗","Cairo",30.04,31.24,"Egypt"],["纽约","New York",40.71,-74.01,"United States of America"],["洛杉矶","Los Angeles",34.05,-118.24,"United States of America"],["旧金山","San Francisco",37.77,-122.42,"United States of America"],["西雅图","Seattle",47.61,-122.33,"United States of America"],["芝加哥","Chicago",41.88,-87.63,"United States of America"],["圣路易斯","St. Louis",38.63,-90.20,"United States of America"],["拉斯维加斯","Las Vegas",36.17,-115.14,"United States of America"],["波士顿","Boston",42.36,-71.06,"United States of America"],["华盛顿","Washington",38.91,-77.04,"United States of America"],["迈阿密","Miami",25.76,-80.19,"United States of America"],["奥兰多","Orlando",28.54,-81.38,"United States of America"],["新奥尔良","New Orleans",29.95,-90.07,"United States of America"],["丹佛","Denver",39.74,-104.99,"United States of America"],["夏威夷","Honolulu",21.31,-157.86,"United States of America"],["黄石","Yellowstone",44.43,-110.59,"United States of America"],["萨克拉门托","Sacramento",38.58,-121.49,"United States of America"],["戴维斯","Davis",38.54,-121.74,"United States of America"],["温哥华","Vancouver",49.28,-123.12,"Canada"],["多伦多","Toronto",43.65,-79.38,"Canada"],["蒙特利尔","Montreal",45.50,-73.57,"Canada"],["班夫","Banff",51.18,-115.57,"Canada"],["坎昆","Cancun",21.16,-86.85,"Mexico"],["墨西哥城","Mexico City",19.43,-99.13,"Mexico"],["悉尼","Sydney",-33.87,151.21,"Australia"],["墨尔本","Melbourne",-37.81,144.96,"Australia"],["奥克兰","Auckland",-36.85,174.76,"New Zealand"],["皇后镇","Queenstown",-45.03,168.66,"New Zealand"]];
+
+let trips = [], home = null, db = null, undoFn = null, pinEls = [];
+let countries = [];
+
+/* ---------- globe ---------- */
+const g = Globe({ animateIn: true })($('globe'))
+  .backgroundColor('rgba(0,0,0,0)')
+  .showAtmosphere(true).atmosphereColor('#6f8cff').atmosphereAltitude(0.16)
+  .hexPolygonResolution(3).hexPolygonMargin(0.42).hexPolygonUseDots(true)
+  .hexPolygonColor(f => f.properties.v ? 'rgba(255,107,154,0.95)' : 'rgba(150,170,230,0.55)')
+  .arcColor(() => ['rgba(255,210,138,0.9)', 'rgba(255,107,154,1)'])
+  .arcStroke(0.55).arcAltitudeAutoScale(0.42)
+  .arcDashLength(0.5).arcDashGap(0.18).arcDashInitialGap(() => Math.random()).arcDashAnimateTime(2600)
+  .arcLabel(a => `${esc(a.from.name)} → ${esc(a.to.name)}<br>${esc(a.date)}`)
+  .ringColor(() => t => `rgba(255,107,154,${1 - t})`).ringMaxRadius(3.2).ringPropagationSpeed(2).ringRepeatPeriod(1400)
+  .htmlElementsData([]).htmlAltitude(0.005)
+  .htmlElement(d => {
+    const el = document.createElement('div');
+    el.className = 'pin' + (d.home ? ' h' : '');
+    el.innerHTML = '<i></i><span></span>';
+    el.querySelector('span').textContent = d.name + (d.count > 1 ? ' ×' + d.count : '');
+    el.title = d.home ? '出发地' : d.dates.join('、');
+    el.onclick = () => fly(d.lat, d.lng, 1.2);
+    d.el = el;
+    return el;
+  });
+const mat = g.globeMaterial();
+mat.color.set('#0b1740'); mat.emissive && mat.emissive.set('#060d2a'); mat.shininess = 8;
+const spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ctl = null, idle;
+(function initCtl() {
+  ctl = g.controls && g.controls();
+  if (!ctl) { setTimeout(initCtl, 100); return; }
+  ctl.autoRotate = spin; ctl.autoRotateSpeed = 0.45; ctl.minDistance = 120; ctl.maxDistance = 900;
+})();
+const pause = () => { if (!ctl) return; ctl.autoRotate = false; clearTimeout(idle); idle = setTimeout(() => { if (ctl) ctl.autoRotate = spin; }, 9000); };
+$('globe').addEventListener('pointerdown', pause);
+$('globe').addEventListener('wheel', pause, { passive: true });
+g.pointOfView({ lat: 25, lng: 110, altitude: innerWidth < 600 ? 3.2 : 2.4 });
+const size = () => g.width(innerWidth).height(innerHeight);
+addEventListener('resize', size); size();
+
+fetch('countries.json').then(r => r.json()).then(j => { countries = j.features; render(); }).catch(() => {});
+
+function fly(lat, lng, alt = 1.6) { pause(); g.pointOfView({ lat, lng, altitude: alt }, 1400); }
+$('zin').onclick = () => { const p = g.pointOfView(); pause(); g.pointOfView({ ...p, altitude: Math.max(0.25, p.altitude * 0.7) }, 400); };
+$('zout').onclick = () => { const p = g.pointOfView(); pause(); g.pointOfView({ ...p, altitude: Math.min(6, p.altitude / 0.7) }, 400); };
+
+// hide labels on the far side of the globe
+const R = Math.PI / 180;
+(function hideBack() {
+  const p = g.pointOfView();
+  for (const d of pinEls) {
+    if (!d.el) continue;
+    const c = Math.sin(p.lat*R)*Math.sin(d.lat*R) + Math.cos(p.lat*R)*Math.cos(d.lat*R)*Math.cos((p.lng-d.lng)*R);
+    d.el.classList.toggle('hide', c < 0.22);
+  }
+  requestAnimationFrame(hideBack);
+})();
+
+/* ---------- geometry ---------- */
+function inRing(lng, lat, ring) {
+  let ins = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+function countryAt(lat, lng) {
+  for (const f of countries) {
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const poly of polys) if (inRing(lng, lat, poly[0])) return f;
+  }
+  return null;
+}
+function km(a, b) {
+  const dLat = (b.lat - a.lat) * R, dLng = (b.lng - a.lng) * R;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin(dLng/2)**2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/* ---------- render ---------- */
+function render() {
+  const sorted = [...trips].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  // pins: one per place
+  const places = new Map();
+  const key = p => p.lat.toFixed(1) + ',' + p.lng.toFixed(1);
+  if (home) places.set(key(home), { ...home, home: true, count: 0, dates: [] });
+  for (const t of sorted) {
+    const k = key(t.to);
+    const cur = places.get(k) || { ...t.to, count: 0, dates: [] };
+    cur.count++; cur.dates.push(t.date || '');
+    places.set(k, cur);
+  }
+  pinEls = [...places.values()];
+  g.htmlElementsData(pinEls);
+  const arcs = sorted.filter(t => t.from && km(t.from, t.to) > 30).map(t => ({
+    ...t, startLat: t.from.lat, startLng: t.from.lng, endLat: t.to.lat, endLng: t.to.lng }));
+  g.arcsData(arcs);
+  const last = sorted[sorted.length - 1];
+  g.ringsData(last ? [{ lat: last.to.lat, lng: last.to.lng }] : []);
+
+  // visited countries
+  const visited = new Set();
+  for (const t of sorted) { const f = countryAt(t.to.lat, t.to.lng); if (f) visited.add(f.properties.n); else if (t.to.country) visited.add(t.to.country); }
+  for (const f of countries) f.properties.v = visited.has(f.properties.n);
+  if (countries.length) g.hexPolygonsData(countries.slice());
+
+  // stats
+  $('sTrips').textContent = sorted.length;
+  $('sCities').textContent = new Set(sorted.map(t => t.to.name)).size;
+  $('sCountries').textContent = visited.size;
+  $('sKm').textContent = Math.round(arcs.reduce((s, a) => s + km(a.from, a.to), 0)).toLocaleString('zh-CN');
+  $('homeName').textContent = home ? home.name : '未设置';
+
+  // list, newest first, grouped by year
+  const list = $('list');
+  if (!sorted.length) {
+    list.innerHTML = '<div class="empty">还没有记录。<br>在下面输入或者点麦克风说一句，比如“2025年5月一起去了京都”，地球上就会亮起第一个点。</div>';
+    return;
+  }
+  let html = '', yr = null;
+  for (const t of [...sorted].reverse()) {
+    const y = (t.date || '').slice(0, 4) || '某年';
+    if (y !== yr) { html += `<div class="yr">${esc(y)}</div>`; yr = y; }
+    const md = (t.date || '').length >= 7 ? (+t.date.slice(5, 7)) + '月' + (t.date.length >= 10 ? (+t.date.slice(8, 10)) + '日' : '') : '—';
+    html += `<div class="trip" tabindex="0" data-id="${esc(t.id)}"><span class="d">${esc(md)}</span>
+      <span class="p">${esc(t.to.name)}${t.note ? `<span class="n">${esc(t.note)}</span>` : (t.from ? `<span class="n">从 ${esc(t.from.name)}</span>` : '')}</span>
+      <button class="x" type="button" aria-label="删除 ${esc(t.to.name)}" data-del="${esc(t.id)}">×</button></div>`;
+  }
+  list.innerHTML = html;
+}
+$('list').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { removeTrip(del.dataset.del); return; }
+  const row = e.target.closest('.trip');
+  if (row) { const t = trips.find(x => x.id === row.dataset.id); if (t) { fly(t.to.lat, t.to.lng, 1.3); $('rail').classList.remove('open'); } }
+});
+$('list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('trip')) e.target.click(); });
+$('fitAll').onclick = () => {
+  if (!trips.length) return;
+  const pts = trips.map(t => t.to);
+  const lat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
+  const x = pts.reduce((s, p) => s + Math.cos(p.lng*R), 0), y = pts.reduce((s, p) => s + Math.sin(p.lng*R), 0);
+  fly(lat, Math.atan2(y, x) / R, 2.6);
+};
+$('sheetBtn').onclick = () => $('rail').classList.toggle('open');
+
+/* ---------- storage ---------- */
+const CFG = window.FIREBASE_CONFIG;
+let fs = null, auth = null, user = null, unsubs = [];
+function saveLocal() { if (fs) return; try { localStorage.setItem(LS, JSON.stringify({ trips, home })); } catch (e) {} }
+function loadLocal() { try { const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (j) { trips = j.trips || []; home = j.home || null; } } catch (e) {} }
+const clean = o => JSON.parse(JSON.stringify(o));
+const canWrite = () => !fs || !!user;
+
+async function addTrips(list) {
+  for (const t of list) {
+    trips.push(t);
+    if (fs) { try { await fs.collection('trips').doc(t.id).set(clean(t)); } catch (e) { hint('保存失败：' + (e.code === 'permission-denied' ? '这个账号没有权限' : e.message), true); } }
+  }
+  saveLocal(); render();
+}
+async function removeTrip(id) {
+  const t = trips.find(x => x.id === id); if (!t) return;
+  if (!canWrite()) { hint('先登录才能删除', true); return; }
+  trips = trips.filter(x => x.id !== id); saveLocal(); render();
+  if (fs) { try { await fs.collection('trips').doc(id).delete(); } catch (e) {} }
+  toast(`已删除 ${t.to.name}`, () => addTrips([t]));
+}
+async function setHome(p) {
+  home = p; saveLocal(); render();
+  if (fs) { try { await fs.doc('settings/home').set(clean(p)); } catch (e) {} }
+}
+
+/* ---------- parsing (all in the browser) ---------- */
+const CN_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
+const HOLI = [[/国庆/, 10], [/元旦/, 1], [/春节|过年/, 2], [/五一|劳动节/, 5], [/端午/, 6], [/中秋/, 9], [/暑假/, 7], [/寒假/, 1], [/圣诞/, 12], [/感恩节/, 11], [/春假/, 3], [/情人节/, 2]];
+const DATE_RE = [/(19|20)\d{2}\s*[年.\-/]?\s*(\d{1,2}\s*[月.\-/]?)?\s*(\d{1,2}\s*[日号]?)?/g, /(去年|今年|前年|明年)/g, /([一二三四五六七八九十]{1,3}|\d{1,2})\s*月(份)?(\s*\d{1,2}\s*[日号])?/g, /\d{1,2}\s*[日号]/g,
+  /国庆|元旦|春节|过年|五一|劳动节|端午|中秋|暑假|寒假|圣诞(节)?|感恩节|春假|情人节/g, /(的时候|期间|假期|那天|那次|节)/g];
+
+function parseDate(seg) {
+  const now = new Date(), Y = now.getFullYear(), M = now.getMonth() + 1;
+  let y = null, m = null, d = null, rel = false;
+  let x = seg.match(/((?:19|20)\d{2})\s*[年.\-/]?\s*(?:(\d{1,2})\s*[月.\-/]?)?\s*(?:(\d{1,2})\s*[日号]?)?/);
+  if (x) { y = +x[1]; if (x[2]) m = +x[2]; if (x[3] && x[2]) d = +x[3]; }
+  if (/去年/.test(seg)) { y = Y - 1; rel = true; } else if (/前年/.test(seg)) { y = Y - 2; rel = true; } else if (/明年/.test(seg)) { y = Y + 1; rel = true; } else if (/今年/.test(seg)) { y = Y; rel = true; }
+  if (!m) { x = seg.match(/([一二三四五六七八九十]{1,3}|\d{1,2})\s*月/); if (x) m = CN_NUM[x[1]] || +x[1]; }
+  if (!d) { x = seg.match(/月\s*(\d{1,2})\s*[日号]?/); if (x) d = +x[1]; }
+  if (!m) for (const [re, mm] of HOLI) if (re.test(seg)) { m = mm; break; }
+  if (!y && !m) return null;
+  if (!y) y = m > M ? Y - 1 : Y;
+  if (m < 1 || m > 12) m = null;
+  return y + (m ? '-' + String(m).padStart(2, '0') + (d && d <= 31 ? '-' + String(d).padStart(2, '0') : '') : '');
+}
+const FILLER = /我们俩|我们|咱们|咱俩|我俩|两个人|俩人|(和|跟)(他|她|TA|ta|男朋友|女朋友|男友|女友|对象|宝宝|老公|老婆)|一起|一块儿?|坐飞机|坐高铁|开车|自驾|飞往|飞到|飞去|去了|到了|飞了|回了|去|到|飞|回|在|玩了|玩|旅行|旅游|度假|看了|逛了|待了|呆了|住了|一趟|趟|一次|了|过|啦|呀|呢|吧|哦|我|他|她|\b(we|i|went|go|going|to|visited|visit|trip|in|the|a|our)\b/gi;
+function stripPlace(s) {
+  for (const re of DATE_RE) s = s.replace(re, ' ');
+  return s.replace(FILLER, ' ').replace(/[\s:：!！?？"“”'‘’()（）]+/g, ' ').trim();
+}
+function splitPlaces(s) {
+  const out = [];
+  for (const part of s.split(/\s*(?:、|和|与|及|以及|还有|\+|&|\band\b)\s*/i)) {
+    if (/[一-龥]/.test(part)) out.push(...part.split(/\s+/));
+    else out.push(part.replace(/\s+/g, ' '));
+  }
+  return out.map(x => x.trim()).filter(x => x.length >= 2);
+}
+
+function parseText(text) {
+  const segs = text.split(/[，,；;。\n]|然后|之后|后来|接着|再去|又去/).map(s => s.trim()).filter(Boolean);
+  const out = []; let lastDate = null;
+  for (const seg of segs) {
+    const date = parseDate(seg) || lastDate;
+    if (date) lastDate = date;
+    let from = null, rest = seg;
+    const fm = seg.match(/从(.+?)(?:坐飞机|坐高铁|开车)?(?:飞往|飞到|飞去|飞|到|去|回)(.+)/);
+    if (fm) { from = stripPlace(fm[1]); rest = fm[2]; }
+    for (const p of splitPlaces(stripPlace(rest))) out.push({ date: date || '', from, to: p });
+  }
+  return out;
+}
+
+// geocoding: built-in list first, then OpenStreetMap
+const GEO_KEY = 'couple-geo-cache-v1';
+let geoCache = {}; try { geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch (e) {}
+let lastNom = 0;
+async function geocode(name) {
+  if (!name) return null;
+  const low = name.toLowerCase();
+  const c = CITIES.find(c => c[0] === name || c[1].toLowerCase() === low) || CITIES.find(c => name.includes(c[0]) && c[0].length >= 2);
+  if (c) return { name: c[0], lat: c[2], lng: c[3], country: c[4] };
+  if (geoCache[name]) return geoCache[name];
+  const wait = 1100 - (Date.now() - lastNom); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  lastNom = Date.now();
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=zh-CN,zh,en&q=' + encodeURIComponent(name));
+  if (!r.ok) throw new Error('geo ' + r.status);
+  const j = await r.json();
+  if (!j[0]) return null;
+  const p = { name: name.slice(0, 40), lat: +(+j[0].lat).toFixed(3), lng: +(+j[0].lon).toFixed(3), country: (j[0].address && j[0].address.country) || '' };
+  geoCache[name] = p; try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {}
+  return p;
+}
+const okPlace = p => p && typeof p.lat === 'number' && typeof p.lng === 'number' && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 && p.name;
+const tidy = p => ({ name: String(p.name).slice(0, 40), lat: +p.lat, lng: +p.lng, country: String(p.country || '').slice(0, 60) });
+
+/* ---------- UI ---------- */
+function hint(t, err) { $('hint').textContent = t; $('hint').classList.toggle('err', !!err); }
+let tt;
+function toast(text, undo) {
+  $('toastT').textContent = text; undoFn = undo; $('undo').hidden = !undo;
+  $('toast').classList.add('show'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('show'), 6000);
+}
+$('undo').onclick = () => { $('toast').classList.remove('show'); if (undoFn) undoFn(); undoFn = null; };
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('q').value.trim(); if (!text) { $('q').focus(); return; }
+  if (!canWrite()) { hint('先在右边用 Google 登录，才能添加', true); return; }
+  if (rec && listening) rec.stop();
+  const items = parseText(text);
+  if (!items.length) { hint('没看出地点，试试“2024年8月去了巴塞罗那”这样写', true); return; }
+  $('go').disabled = true; hint('正在找这个地方…');
+  const added = [], missed = [];
+  try {
+    for (const it of items) {
+      const to = await geocode(it.to);
+      if (!okPlace(to)) { missed.push(it.to); continue; }
+      let from = it.from ? await geocode(it.from) : null;
+      if (!okPlace(from)) from = home ? { name: home.name, lat: home.lat, lng: home.lng, country: home.country || '' } : null;
+      added.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: it.date, to: tidy(to), from: from ? tidy(from) : null, note: '', raw: text.slice(0, 200), at: Date.now() });
+    }
+  } catch (err) { hint('地名查询暂时连不上，过一会儿再试', true); $('go').disabled = false; return; }
+  $('go').disabled = false;
+  if (!added.length) { hint(`没找到“${missed.join('、')}”，换个写法试试，比如加上国家`, true); return; }
+  await addTrips(added);
+  $('q').value = '';
+  const t0 = added[added.length - 1];
+  fly(t0.to.lat, t0.to.lng, 1.5);
+  hint(missed.length ? `没找到：${missed.join('、')}` : (added.length > 1 ? `加了 ${added.length} 段旅行` : `${t0.date || '没写时间'} · ${t0.to.name} 已标在地图上`), !!missed.length);
+  toast(`添加了 ${added.map(t => t.to.name).join('、')}`, () => {
+    const ids = new Set(added.map(t => t.id)); trips = trips.filter(t => !ids.has(t.id)); saveLocal(); render();
+    if (fs) added.forEach(t => fs.collection('trips').doc(t.id).delete().catch(() => {}));
+  });
+});
+
+// home dialog
+const openDlg = () => { if (!canWrite()) { hint('先登录才能修改出发地', true); return; } $('dlg').classList.add('open'); $('homeIn').value = home ? home.name : ''; setTimeout(() => $('homeIn').focus(), 30); };
+const closeDlg = () => $('dlg').classList.remove('open');
+$('homeBtn').onclick = openDlg; $('dlgX').onclick = closeDlg;
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
+$('homeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('homeIn').value.trim(); if (!v) return;
+  $('homeGo').disabled = true;
+  try {
+    const p = await geocode(v);
+    if (!okPlace(p)) { $('homeIn').setCustomValidity('没找到这个城市'); $('homeIn').reportValidity(); setTimeout(() => $('homeIn').setCustomValidity(''), 2000); return; }
+    await setHome(tidy(p)); closeDlg(); fly(home.lat, home.lng, 2);
+  } catch (err) { $('homeIn').setCustomValidity('网络有问题，再试一次'); $('homeIn').reportValidity(); }
+  finally { $('homeGo').disabled = false; }
+});
+
+// voice: the browser's own speech recognition
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if (SR) {
+  $('mic').hidden = false;
+  rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = true;
+  let base = '';
+  rec.onstart = () => { listening = true; $('mic').classList.add('on'); hint('在听…说完再点一下麦克风，然后点添加'); };
+  rec.onend = () => { listening = false; $('mic').classList.remove('on'); };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') hint('没有麦克风权限，可以直接打字', true); };
+  rec.onresult = e => { let s = ''; for (const r of e.results) s += r[0].transcript; $('q').value = base + s; };
+  $('mic').onclick = () => {
+    if (listening) { rec.stop(); return; }
+    base = $('q').value ? $('q').value.trim() + ' ' : '';
+    try { rec.start(); } catch (err) {}
+  };
+}
+
+/* ---------- boot ---------- */
+if (CFG && CFG.apiKey && window.firebase) {
+  firebase.initializeApp(CFG);
+  fs = firebase.firestore(); auth = firebase.auth();
+  $('acct').hidden = false;
+  $('authBtn').onclick = () => {
+    if (user) { auth.signOut(); return; }
+    const prov = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(prov).catch(e => {
+      if (/popup|operation-not-supported/.test(e.code || '')) auth.signInWithRedirect(prov);
+      else hint('登录没成功：' + (e.code || e.message), true);
+    });
+  };
+  render();
+  $('list').innerHTML = '<div class="empty">正在连接…</div>';
+  auth.onAuthStateChanged(u => {
+    user = u; unsubs.forEach(f => f()); unsubs = [];
+    $('who').textContent = u ? (u.displayName || u.email) : '未登录';
+    $('authBtn').textContent = u ? '退出' : '用 Google 登录';
+    if (!u) { trips = []; home = null; render(); $('list').innerHTML = '<div class="empty">用 Google 登录以后，就能看到你们的记录。</div>'; return; }
+    const timer = setTimeout(() => hint('数据库暂时连不上，稍等一下', true), 10000);
+    unsubs.push(fs.collection('trips').onSnapshot(snap => {
+      clearTimeout(timer);
+      trips = snap.docs.map(d => d.data()).filter(t => t && t.to && okPlace(t.to));
+      render();
+    }, err => {
+      clearTimeout(timer);
+      trips = []; render();
+      $('list').innerHTML = err.code === 'permission-denied'
+        ? '<div class="empty">这个 Google 账号没有权限。换一个账号登录，或者让主人把你加进数据库规则里。</div>'
+        : '<div class="empty">读取失败，刷新试试。</div>';
+    }));
+    unsubs.push(fs.doc('settings/home').onSnapshot(s => { home = s.exists ? s.data() : null; render(); }, () => {}));
+  });
+} else {
+  loadLocal(); render();
+  hint('现在是本机模式：记录只存在这个浏览器里');
+}
+}
+</script>
+</body>
+</html>

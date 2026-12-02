@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 只有这两个 Google 账号能读写，把邮箱换成你们自己的
+    function isUs() {
+      return request.auth != null &&
+        request.auth.token.email in ['你的邮箱@gmail.com', '对象的邮箱@gmail.com'];
+    }
+    match /{document=**} {
+      allow read, write: if isUs();
+    }
+  }
+}
