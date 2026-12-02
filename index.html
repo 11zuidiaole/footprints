@@ -170,9 +170,10 @@ let countries = [];
 const g = Globe({ animateIn: true })($('globe'))
   .backgroundColor('rgba(0,0,0,0)')
   .showAtmosphere(true).atmosphereColor('#f2a9c4').atmosphereAltitude(0.2)
-  .polygonAltitude(0.005).polygonsTransitionDuration(0)
-  .polygonCapColor(f => f.properties.v ? 'rgba(243,163,181,0.78)' : 'rgba(205,188,232,0.42)')
-  .polygonSideColor(() => 'rgba(0,0,0,0)').polygonStrokeColor(() => 'rgba(255,244,232,0.18)')
+  .polygonAltitude(f => f.properties.city ? 0.008 : 0.005).polygonsTransitionDuration(0)
+  .polygonCapColor(f => f.properties.city ? 'rgba(243,163,181,0.85)' : 'rgba(205,188,232,0.42)')
+  .polygonSideColor(() => 'rgba(0,0,0,0)')
+  .polygonStrokeColor(f => f.properties.city ? 'rgba(255,244,232,0.7)' : 'rgba(255,244,232,0.18)')
   .arcColor(() => ['rgba(255,244,232,0.95)', 'rgba(243,163,181,1)'])
   .arcStroke(0.32).arcAltitudeAutoScale(0.4)
   .arcDashLength(0.4).arcDashGap(0.12).arcDashInitialGap(() => Math.random()).arcDashAnimateTime(4200)
@@ -322,8 +323,14 @@ function render() {
   // visited countries
   const visited = new Set();
   for (const t of sorted) { const f = countryAt(t.to.lat, t.to.lng); if (f) visited.add(f.properties.n); else if (t.to.country) visited.add(t.to.country); }
-  for (const f of countries) f.properties.v = visited.has(f.properties.n);
-  if (countries.length) g.polygonsData(countries.slice());
+  // highlight each place by its own outline (a city as big as the city is)
+  const seen = new Set(), cityShapes = [];
+  for (const t of sorted) {
+    if (seen.has(t.to.name)) continue; seen.add(t.to.name);
+    cityShapes.push({ type: 'Feature', properties: { city: true, n: t.to.name }, geometry: shapes[t.to.name] || circle(t.to, 18) });
+  }
+  if (countries.length) g.polygonsData(countries.concat(cityShapes));
+  loadShapes(sorted.map(t => t.to));
   if (!didFit && sorted.length) { didFit = true; fitTo(sorted.map(t => t.to), 1800); }
 
   // stats
@@ -366,6 +373,49 @@ $('sheetBtn').onclick = () => openSheet(true);
 $('sheetX').onclick = () => openSheet(false);
 $('addBtn').onclick = () => showBar(true);
 $('globe').addEventListener('pointerdown', () => { if (!mob()) return; openSheet(false); if (!$('q').value.trim() && !listening) showBar(false); });
+
+/* ---------- place outlines ---------- */
+const SHAPE_KEY = 'couple-shapes-v1';
+let shapes = {}; try { shapes = JSON.parse(localStorage.getItem(SHAPE_KEY) || '{}'); } catch (e) {}
+const saveShapes = () => { try { localStorage.setItem(SHAPE_KEY, JSON.stringify(shapes)); } catch (e) {} };
+function circle(p, rKm) {
+  const ring = [], d = rKm / 6371;
+  for (let i = 0; i <= 40; i++) {
+    const b = i / 40 * 2 * Math.PI, la = p.lat * R;
+    const lat = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(b));
+    const lng = p.lng * R + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(lat));
+    ring.push([+(lng / R).toFixed(4), +(lat / R).toFixed(4)]);
+  }
+  return fixWinding({ type: 'Polygon', coordinates: [ring] });
+}
+// globe wants outer rings clockwise, holes counter-clockwise (same as the country data)
+function fixWinding(g) {
+  const area = r => { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a; };
+  const poly = rings => rings.map((r, i) => (i === 0 ? area(r) > 0 : area(r) < 0) ? r.slice().reverse() : r);
+  return g.type === 'Polygon' ? { type: 'Polygon', coordinates: poly(g.coordinates) } : { type: 'MultiPolygon', coordinates: g.coordinates.map(poly) };
+}
+const useShape = gj => gj && (gj.type === 'Polygon' || gj.type === 'MultiPolygon') ? gj : null;
+let shapeBusy = false; const shapeTried = new Set();
+async function loadShapes(places) {
+  if (shapeBusy) return;
+  const need = places.filter(p => !(p.name in shapes) && !shapeTried.has(p.name));
+  if (!need.length) return;
+  shapeBusy = true;
+  for (const p of need) {
+    if (p.name in shapes || shapeTried.has(p.name)) continue;
+    shapeTried.add(p.name);
+    try {
+      const wait = 1100 - (Date.now() - lastNom); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+      lastNom = Date.now();
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&polygon_geojson=1&polygon_threshold=0.003&accept-language=en&q=${encodeURIComponent(p.name)}`);
+      if (!r.ok) break;
+      const j = await r.json();
+      const hit = j.find(x => km(p, { lat: +x.lat, lng: +x.lon }) < 150 && useShape(x.geojson));
+      shapes[p.name] = hit ? fixWinding(hit.geojson) : null;
+    } catch (e) { break; }
+  }
+  saveShapes(); shapeBusy = false; render();
+}
 
 /* ---------- storage ---------- */
 const CFG = window.FIREBASE_CONFIG;
