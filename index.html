@@ -19,6 +19,10 @@ html,body{height:100%}
 body{margin:0;background:radial-gradient(90% 70% at 50% 35%,#3a2d5c 0%,#251c40 45%,#17112a 100%);color:var(--ink);font:300 16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 #globe{position:fixed;inset:0;touch-action:none}
 #globe canvas{outline:none}
+#arrows{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.arr{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;transition:opacity .2s;filter:drop-shadow(0 0 4px rgba(243,163,181,.9))}
+.arr path{fill:#fff4e8}
+.arr.hide{opacity:0}
 body::before{content:'';position:fixed;left:0;right:0;top:0;height:170px;background:linear-gradient(rgba(23,17,42,.75),rgba(23,17,42,0));pointer-events:none;z-index:2}
 .top{position:fixed;top:0;left:0;padding:28px max(4vw,20px);pointer-events:none;z-index:3;max-width:min(520px,100%)}
 h1{font:400 clamp(32px,4vw,44px)/1.1 "ZCOOL XiaoWei","Noto Serif SC",serif;margin:0;letter-spacing:.08em}
@@ -103,6 +107,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </head>
 <body>
 <div id="globe" aria-label="可旋转的旅行地球"></div>
+<div id="arrows" aria-hidden="true"></div>
 
 <header class="top">
   <h1>我们的足迹</h1>
@@ -222,8 +227,38 @@ $('zout').onclick = () => { const p = g.pointOfView(); pause(); g.pointOfView({ 
 
 // hide labels on the far side of the globe
 const R = Math.PI / 180;
-(function hideBack() {
+const toVec = p => [Math.cos(p.lat*R)*Math.cos(p.lng*R), Math.cos(p.lat*R)*Math.sin(p.lng*R), Math.sin(p.lat*R)];
+function slerp(a, b, t) {
+  const A = toVec(a), B = toVec(b), d = Math.acos(Math.min(1, Math.max(-1, A[0]*B[0] + A[1]*B[1] + A[2]*B[2])));
+  if (d < 1e-9) return { lat: a.lat, lng: a.lng };
+  const k1 = Math.sin((1 - t) * d) / Math.sin(d), k2 = Math.sin(t * d) / Math.sin(d);
+  const v = [0, 1, 2].map(i => k1 * A[i] + k2 * B[i]);
+  return { lat: Math.atan2(v[2], Math.hypot(v[0], v[1])) / R, lng: Math.atan2(v[1], v[0]) / R };
+}
+// same curve globe.gl draws for an arc (cubic bezier, autoscale 0.4)
+function arcCurve(a, b) {
+  const H = km(a, b) / 6371 / 2 * 0.4 * 1.5;
+  const m1 = slerp(a, b, 0.25), m2 = slerp(a, b, 0.75);
+  return [g.getCoords(a.lat, a.lng, 0), g.getCoords(m1.lat, m1.lng, H), g.getCoords(m2.lat, m2.lng, H), g.getCoords(b.lat, b.lng, 0)];
+}
+function bez(P, t) {
+  const u = 1 - t, w = [u*u*u, 3*u*u*t, 3*u*t*t, t*t*t];
+  return ['x', 'y', 'z'].reduce((o, k) => (o[k] = w[0]*P[0][k] + w[1]*P[1][k] + w[2]*P[2][k] + w[3]*P[3][k], o), {});
+}
+function screenOf(v) { const q = g.toGeoCoords(v); return { ...g.getScreenCoords(q.lat, q.lng, q.altitude), lat: q.lat, lng: q.lng }; }
+let arrowList = [];
+function overlay() {
   const p = g.pointOfView();
+  const vis = (lat, lng) => Math.sin(p.lat*R)*Math.sin(lat*R) + Math.cos(p.lat*R)*Math.cos(lat*R)*Math.cos((p.lng-lng)*R);
+  for (const a of arrowList) {
+    try {
+      if (!a.P) a.P = arcCurve(a.from, a.to);
+      const s1 = screenOf(bez(a.P, 0.5)), s2 = screenOf(bez(a.P, 0.54));
+      const ang = Math.atan2(s2.y - s1.y, s2.x - s1.x) / R;
+      a.el.style.transform = `translate(${s1.x}px,${s1.y}px) rotate(${ang}deg)`;
+      a.el.classList.toggle('hide', vis(s1.lat, s1.lng) < -0.05);
+    } catch (e) { a.el.classList.add('hide'); }
+  }
   const crowd = p.altitude > 1.5 && pinEls.length > 5;
   for (const d of pinEls) {
     if (!d.el) continue;
@@ -231,8 +266,9 @@ const R = Math.PI / 180;
     const c = Math.sin(p.lat*R)*Math.sin(d.lat*R) + Math.cos(p.lat*R)*Math.cos(d.lat*R)*Math.cos((p.lng-d.lng)*R);
     d.el.classList.toggle('hide', c < 0.22);
   }
-  requestAnimationFrame(hideBack);
-})();
+}
+(function loop() { overlay(); requestAnimationFrame(loop); })();
+g.onZoom(() => overlay());
 
 /* ---------- geometry ---------- */
 function inRing(lng, lat, ring) {
@@ -277,6 +313,9 @@ function render() {
     if (from && km(from, t.to) > 30) arcs.push({ ...t, from, startLat: from.lat, startLng: from.lng, endLat: t.to.lat, endLng: t.to.lng });
   });
   g.arcsData(arcs);
+  $('arrows').innerHTML = arcs.map(() => '<svg class="arr" viewBox="0 0 16 16"><path d="M3 2.5 L14 8 L3 13.5 L6 8 Z"/></svg>').join('');
+  const els = $('arrows').children;
+  arrowList = arcs.map((a, i) => ({ from: a.from, to: a.to, el: els[i] }));
   const last = sorted[sorted.length - 1];
   g.ringsData(last ? [{ lat: last.to.lat, lng: last.to.lng }] : []);
 
@@ -404,9 +443,10 @@ function parseText(text) {
 }
 
 // geocoding: built-in list first, then OpenStreetMap
-const GEO_KEY = 'couple-geo-cache-v1';
+const GEO_KEY = 'couple-geo-cache-v2';
 let geoCache = {}; try { geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch (e) {}
 let lastNom = 0;
+const CJK = /[\u4e00-\u9fa5]/;
 async function geocode(name) {
   if (!name) return null;
   const low = name.toLowerCase();
@@ -415,11 +455,13 @@ async function geocode(name) {
   if (geoCache[name]) return geoCache[name];
   const wait = 1100 - (Date.now() - lastNom); if (wait > 0) await new Promise(r => setTimeout(r, wait));
   lastNom = Date.now();
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=zh-CN,zh,en&q=' + encodeURIComponent(name));
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&namedetails=1&accept-language=zh-CN,zh,en&q=' + encodeURIComponent(name));
   if (!r.ok) throw new Error('geo ' + r.status);
   const j = await r.json();
   if (!j[0]) return null;
-  const nice = /[\u4e00-\u9fa5]/.test(name) ? name : name.replace(/(^|\s|-)([a-z])/g, (m, b, c) => b + c.toUpperCase());
+  const nd = j[0].namedetails || {};
+  const zh = [nd['name:zh-Hans'], nd['name:zh-CN'], nd['name:zh-SG'], nd['name:zh'], j[0].name].find(x => x && CJK.test(x));
+  const nice = CJK.test(name) ? name : (zh ? zh.split(/[;；]/)[0] : name.replace(/(^|\s|-)([a-z])/g, (m, b, c) => b + c.toUpperCase()));
   const p = { name: nice.slice(0, 40), lat: +(+j[0].lat).toFixed(3), lng: +(+j[0].lon).toFixed(3), country: (j[0].address && j[0].address.country) || '' };
   geoCache[name] = p; try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {}
   return p;
@@ -504,6 +546,24 @@ if (SR) {
   };
 }
 
+/* ---------- one-time: turn English place names into Chinese ---------- */
+let migrating = false;
+async function migrateNames() {
+  if (migrating || !fs || !user) return;
+  const todo = trips.filter(t => !CJK.test(t.to.name) || (t.from && !CJK.test(t.from.name)));
+  if (!todo.length) return;
+  migrating = true;
+  const zhOf = async p => { if (!p || CJK.test(p.name)) return p; try { const r = await geocode(p.name); return r && CJK.test(r.name) ? { ...p, name: r.name } : p; } catch (e) { return p; } };
+  for (const t of todo) {
+    const to = await zhOf(t.to), from = await zhOf(t.from);
+    if (to.name !== t.to.name || (from && from.name !== t.from.name)) {
+      try { await fs.collection('trips').doc(t.id).update(clean({ to, from })); } catch (e) {}
+    }
+  }
+  if (home && !CJK.test(home.name)) { const h = await zhOf(home); if (h.name !== home.name) setHome(h); }
+  migrating = false;
+}
+
 /* ---------- boot ---------- */
 if (CFG && CFG.apiKey && window.firebase) {
   firebase.initializeApp(CFG);
@@ -529,6 +589,7 @@ if (CFG && CFG.apiKey && window.firebase) {
       clearTimeout(timer);
       trips = snap.docs.map(d => d.data()).filter(t => t && t.to && okPlace(t.to));
       render();
+      migrateNames();
     }, err => {
       clearTimeout(timer);
       trips = []; render();
