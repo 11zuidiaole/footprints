@@ -550,10 +550,11 @@ if (SR) {
 let migrating = false;
 async function migrateNames() {
   if (migrating || !fs || !user) return;
-  const todo = trips.filter(t => CJK.test(t.to.name) || (t.from && CJK.test(t.from.name)));
+  const bad = p => p && (CJK.test(p.name) || /^[a-z]/.test(p.name));
+  const todo = trips.filter(t => bad(t.to) || bad(t.from));
   if (!todo.length) return;
   migrating = true;
-  const zhOf = async p => { if (!p || !CJK.test(p.name)) return p; try { const r = await geocode(p.name); return r && !CJK.test(r.name) ? { ...p, name: r.name } : p; } catch (e) { return p; } };
+  const zhOf = async p => { if (!p) return p; if (!CJK.test(p.name)) return /^[a-z]/.test(p.name) ? { ...p, name: p.name.replace(/(^|\s|-)([a-z])/g, (m, b, c) => b + c.toUpperCase()) } : p; try { const r = await geocode(p.name); return r && !CJK.test(r.name) ? { ...p, name: r.name } : p; } catch (e) { return p; } };
   for (const t of todo) {
     const to = await zhOf(t.to), from = await zhOf(t.from);
     if (to.name !== t.to.name || (from && from.name !== t.from.name)) {
