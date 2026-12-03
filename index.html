@@ -136,7 +136,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <aside class="rail" id="rail">
   <h2>去过的地方 <span><button class="lk" id="fitAll" type="button">全部</button><button class="xclose" id="sheetX" type="button" aria-label="收起">×</button></span></h2>
   <div class="list" id="list"></div>
-  <div class="home acct" id="acct" hidden><span id="who">未登录</span><button class="lk" id="authBtn" type="button">用 Google 登录</button></div>
+  <div class="home acct" id="acct" hidden><span id="who">未登录</span><button class="lk" id="authBtn" type="button">登录</button></div>
   <div class="home"><span>出发地 <strong id="homeName">未设置</strong></span><button class="lk" id="homeBtn" type="button">修改</button></div>
 </aside>
 <div class="fabs"><button class="fab" id="sheetBtn" type="button">☰ 记录</button><button class="fab add" id="addBtn" type="button">＋ 添加</button></div>
@@ -157,6 +157,18 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="hint" id="hint">可以一次说好几段，例如“去年国庆去了成都，今年3月从上海飞巴黎”</div>
 </div>
 
+<div class="dlg" id="loginDlg" role="dialog" aria-modal="true" aria-labelledby="loginT">
+  <form class="card" id="loginForm" autocomplete="on">
+    <h3 id="loginT">登录</h3>
+    <p>用任何邮箱都可以，QQ 邮箱也行。第一次用先点“注册”。</p>
+    <input id="lgEmail" type="email" placeholder="邮箱" autocomplete="username" inputmode="email">
+    <input id="lgPass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password" style="margin-top:10px">
+    <div class="hint err" id="lgMsg" style="text-align:left;margin-top:10px"></div>
+    <div class="row" style="flex-wrap:wrap"><button class="ghost" type="button" id="lgReg">注册</button><button class="go" type="submit" id="lgGo">登录</button></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><button class="lk" type="button" id="lgForgot">忘记密码</button><button class="lk" type="button" id="lgGoogle">用 Google 登录</button></div>
+    <div class="row" style="margin-top:4px"><button class="lk" type="button" id="lgX">取消</button></div>
+  </form>
+</div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <form class="card" id="homeForm">
     <h3 id="dlgT">设置出发地</h3>
@@ -704,7 +716,7 @@ $('undo').onclick = () => { $('toast').classList.remove('show'); if (undoFn) und
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const text = $('q').value.trim(); if (!text) { $('q').focus(); return; }
-  if (!canWrite()) { hint('先在右边用 Google 登录，才能添加', true); return; }
+  if (!canWrite()) { hint('先登录才能添加', true); $('authBtn').click(); return; }
   stopVoice();
   const items = parseText(text);
   if (!items.length) { hint('没看出地点，试试“2024年8月去了巴塞罗那”这样写', true); return; }
@@ -829,22 +841,44 @@ if (CFG && CFG.apiKey && window.firebase) {
   $('acct').hidden = false;
   // Google sign-in does not work inside apps' built-in browsers (WeChat, Instagram, Xiaohongshu...)
   const inApp = /MicroMessenger|WeChat|Instagram|FBAN|FBAV|Line\/|XHS|xhsdiscover|Weibo|QQ\/|DingTalk|Snapchat|TikTok|musical_ly|Bytedance|Messenger/i.test(navigator.userAgent);
-  $('authBtn').onclick = () => {
-    if (user) { auth.signOut(); return; }
-    if (inApp) { hint('这个 App 里的浏览器不支持 Google 登录。点右上角「…」选「在浏览器打开」，用 Safari 或 Chrome 打开再登录', true); openSheet && openSheet(false); return; }
+  const openLogin = () => { $('loginDlg').classList.add('open'); $('lgMsg').textContent = ''; setTimeout(() => $('lgEmail').focus(), 30); if (typeof openSheet === 'function') openSheet(false); };
+  const closeLogin = () => $('loginDlg').classList.remove('open');
+  const ERR = { 'auth/invalid-email': '邮箱格式不对', 'auth/invalid-credential': '邮箱或密码不对（还没注册的话先点“注册”）', 'auth/wrong-password': '密码不对', 'auth/user-not-found': '这个邮箱还没注册，先点“注册”', 'auth/email-already-in-use': '这个邮箱已经注册过了，直接点“登录”', 'auth/weak-password': '密码至少要 6 位', 'auth/too-many-requests': '试太多次了，过一会儿再试', 'auth/network-request-failed': '网络连不上（国内需要开 VPN）', 'auth/operation-not-allowed': '邮箱登录还没在 Firebase 里打开' };
+  const say = e => { $('lgMsg').textContent = ERR[e.code] || ('没成功：' + (e.code || e.message)); };
+  const creds = () => [$('lgEmail').value.trim(), $('lgPass').value];
+  $('authBtn').onclick = () => { if (user) { auth.signOut(); return; } openLogin(); };
+  $('lgX').onclick = closeLogin;
+  $('loginDlg').addEventListener('click', e => { if (e.target === $('loginDlg')) closeLogin(); });
+  $('loginForm').addEventListener('submit', e => {
+    e.preventDefault(); const [em, pw] = creds(); if (!em || !pw) { $('lgMsg').textContent = '填一下邮箱和密码'; return; }
+    $('lgGo').disabled = true; $('lgMsg').textContent = '';
+    auth.signInWithEmailAndPassword(em, pw).then(closeLogin).catch(say).finally(() => $('lgGo').disabled = false);
+  });
+  $('lgReg').onclick = () => {
+    const [em, pw] = creds(); if (!em || !pw) { $('lgMsg').textContent = '填一下邮箱和想用的密码，再点注册'; return; }
+    $('lgReg').disabled = true; $('lgMsg').textContent = '';
+    auth.createUserWithEmailAndPassword(em, pw).then(closeLogin).catch(say).finally(() => $('lgReg').disabled = false);
+  };
+  $('lgForgot').onclick = () => {
+    const [em] = creds(); if (!em) { $('lgMsg').textContent = '先填上邮箱，再点忘记密码'; return; }
+    auth.sendPasswordResetEmail(em).then(() => { $('lgMsg').textContent = '重设密码的邮件发出去了，记得也看看垃圾邮件'; }).catch(say);
+  };
+  $('lgGoogle').onclick = () => {
+    if (inApp) { $('lgMsg').textContent = '这个 App 里的浏览器不支持 Google 登录，用邮箱登录，或者换 Safari / Chrome 打开'; return; }
     const prov = new firebase.auth.GoogleAuthProvider();
-    auth.signInWithPopup(prov).catch(e => {
+    auth.signInWithPopup(prov).then(closeLogin).catch(e => {
       if (/popup|operation-not-supported/.test(e.code || '')) auth.signInWithRedirect(prov);
-      else hint('登录没成功：' + (e.code || e.message), true);
+      else say(e);
     });
   };
+
   render();
   $('list').innerHTML = '<div class="empty">正在连接…</div>';
   auth.onAuthStateChanged(u => {
     user = u; unsubs.forEach(f => f()); unsubs = [];
     $('who').textContent = u ? (u.displayName || u.email) : '未登录';
-    $('authBtn').textContent = u ? '退出' : '用 Google 登录';
-    if (!u) { trips = []; home = null; render(); $('list').innerHTML = '<div class="empty">用 Google 登录以后，就能看到你们的记录。</div>'; return; }
+    $('authBtn').textContent = u ? '退出' : '登录';
+    if (!u) { trips = []; home = null; render(); $('list').innerHTML = '<div class="empty">登录以后，就能看到你们的记录。</div>'; return; }
     const timer = setTimeout(() => hint('数据库暂时连不上，稍等一下', true), 10000);
     unsubs.push(fs.collection('trips').onSnapshot(snap => {
       clearTimeout(timer);
