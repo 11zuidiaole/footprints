@@ -283,6 +283,19 @@ function overlay() {
 (function loop() { overlay(); requestAnimationFrame(loop); })();
 g.onZoom(() => overlay());
 
+/* ---------- order: by date, then by the order you said them ---------- */
+function rawPos(t) {
+  const raw = (t.raw || '').toLowerCase(); if (!raw) return 1e9;
+  const names = [t.to.name, ...CITIES.filter(c => c[1] === t.to.name).map(c => c[0])];
+  const hits = names.map(n => raw.indexOf(n.toLowerCase())).filter(i => i >= 0);
+  return hits.length ? Math.min(...hits) : 1e9;
+}
+function byTime(a, b) {
+  const d = (a.date || '').localeCompare(b.date || ''); if (d) return d;
+  if (a.raw && a.raw === b.raw) { const p = rawPos(a) - rawPos(b); if (p) return p; }
+  return (a.at || 0) - (b.at || 0) || String(a.id).localeCompare(String(b.id));
+}
+
 /* ---------- tap a place to see when you went ---------- */
 const fmtDate = d => !d ? '没写时间' : d.length >= 10 ? `${d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8, 10)}日` : d.length >= 7 ? `${d.slice(0, 4)}年${+d.slice(5, 7)}月` : `${d.slice(0, 4)}年`;
 let pop = null, tap = null, ptrs = 0;
@@ -292,7 +305,7 @@ function showPop(d) {
   pop = document.createElement('div'); pop.className = 'pop';
   const h = document.createElement('h4'); h.textContent = d.name; pop.appendChild(h);
   const ul = document.createElement('ul');
-  const items = d.home && !(d.trips || []).length ? [{ date: null, note: '出发地' }] : [...(d.trips || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const items = d.home && !(d.trips || []).length ? [{ date: null, note: '出发地' }] : [...(d.trips || [])].sort(byTime);
   for (const t of items) {
     const li = document.createElement('li');
     const b = document.createElement('b'); b.textContent = t.date === null ? '出发地' : fmtDate(t.date); li.appendChild(b);
@@ -355,7 +368,7 @@ function km(a, b) {
 
 /* ---------- render ---------- */
 function render() {
-  const sorted = [...trips].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const sorted = [...trips].sort(byTime);
   // pins: one per place
   const places = new Map();
   const key = p => p.lat.toFixed(1) + ',' + p.lng.toFixed(1);
@@ -628,7 +641,7 @@ $('f').addEventListener('submit', async e => {
       if (!okPlace(to)) { missed.push(it.to); continue; }
       let from = it.from ? await geocode(it.from) : null;
       if (!okPlace(from)) from = home ? { name: home.name, lat: home.lat, lng: home.lng, country: home.country || '' } : null;
-      added.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: it.date, to: tidy(to), from: from ? tidy(from) : null, note: '', raw: text.slice(0, 200), at: Date.now() });
+      added.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: it.date, to: tidy(to), from: from ? tidy(from) : null, note: '', raw: text.slice(0, 200), at: Date.now() + added.length });
     }
   } catch (err) { hint('地名查询暂时连不上，过一会儿再试', true); $('go').disabled = false; return; }
   $('go').disabled = false;
