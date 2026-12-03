@@ -170,6 +170,9 @@ const LS = 'couple-trips-v1';
 // small offline gazetteer, used only if the Claude lookup isn't available
 const CITIES = [["北京","Beijing",39.90,116.40,"China"],["上海","Shanghai",31.23,121.47,"China"],["广州","Guangzhou",23.13,113.26,"China"],["深圳","Shenzhen",22.54,114.06,"China"],["成都","Chengdu",30.57,104.07,"China"],["重庆","Chongqing",29.56,106.55,"China"],["杭州","Hangzhou",30.27,120.16,"China"],["西安","Xi'an",34.34,108.94,"China"],["南京","Nanjing",32.06,118.80,"China"],["厦门","Xiamen",24.48,118.09,"China"],["三亚","Sanya",18.25,109.51,"China"],["大理","Dali",25.61,100.27,"China"],["丽江","Lijiang",26.86,100.23,"China"],["昆明","Kunming",25.04,102.71,"China"],["长沙","Changsha",28.23,112.94,"China"],["武汉","Wuhan",30.59,114.31,"China"],["青岛","Qingdao",36.07,120.38,"China"],["哈尔滨","Harbin",45.80,126.53,"China"],["拉萨","Lhasa",29.65,91.17,"China"],["香港","Hong Kong",22.32,114.17,"China"],["澳门","Macau",22.20,113.54,"China"],["台北","Taipei",25.03,121.57,"Taiwan"],["东京","Tokyo",35.68,139.69,"Japan"],["大阪","Osaka",34.69,135.50,"Japan"],["京都","Kyoto",35.01,135.77,"Japan"],["北海道","Sapporo",43.06,141.35,"Japan"],["札幌","Sapporo",43.06,141.35,"Japan"],["冲绳","Okinawa",26.21,127.68,"Japan"],["首尔","Seoul",37.57,126.98,"South Korea"],["济州岛","Jeju",33.50,126.53,"South Korea"],["曼谷","Bangkok",13.76,100.50,"Thailand"],["清迈","Chiang Mai",18.79,98.98,"Thailand"],["普吉岛","Phuket",7.88,98.39,"Thailand"],["新加坡","Singapore",1.35,103.82,"Singapore"],["巴厘岛","Bali",-8.41,115.19,"Indonesia"],["吉隆坡","Kuala Lumpur",3.14,101.69,"Malaysia"],["河内","Hanoi",21.03,105.85,"Vietnam"],["胡志明市","Ho Chi Minh City",10.82,106.63,"Vietnam"],["马尔代夫","Maldives",3.20,73.22,"Maldives"],["迪拜","Dubai",25.20,55.27,"United Arab Emirates"],["伦敦","London",51.51,-0.13,"United Kingdom"],["爱丁堡","Edinburgh",55.95,-3.19,"United Kingdom"],["巴黎","Paris",48.86,2.35,"France"],["尼斯","Nice",43.70,7.27,"France"],["罗马","Rome",41.90,12.50,"Italy"],["佛罗伦萨","Florence",43.77,11.26,"Italy"],["威尼斯","Venice",45.44,12.32,"Italy"],["米兰","Milan",45.46,9.19,"Italy"],["巴塞罗那","Barcelona",41.39,2.17,"Spain"],["马德里","Madrid",40.42,-3.70,"Spain"],["里斯本","Lisbon",38.72,-9.14,"Portugal"],["阿姆斯特丹","Amsterdam",52.37,4.90,"Netherlands"],["柏林","Berlin",52.52,13.40,"Germany"],["慕尼黑","Munich",48.14,11.58,"Germany"],["布拉格","Prague",50.08,14.44,"Czechia"],["维也纳","Vienna",48.21,16.37,"Austria"],["苏黎世","Zurich",47.38,8.54,"Switzerland"],["因特拉肯","Interlaken",46.69,7.86,"Switzerland"],["雷克雅未克","Reykjavik",64.15,-21.94,"Iceland"],["冰岛","Reykjavik",64.15,-21.94,"Iceland"],["圣托里尼","Santorini",36.39,25.46,"Greece"],["雅典","Athens",37.98,23.73,"Greece"],["伊斯坦布尔","Istanbul",41.01,28.98,"Turkey"],["开罗","Cairo",30.04,31.24,"Egypt"],["纽约","New York",40.71,-74.01,"United States of America"],["洛杉矶","Los Angeles",34.05,-118.24,"United States of America"],["旧金山","San Francisco",37.77,-122.42,"United States of America"],["西雅图","Seattle",47.61,-122.33,"United States of America"],["芝加哥","Chicago",41.88,-87.63,"United States of America"],["圣路易斯","St. Louis",38.63,-90.20,"United States of America"],["拉斯维加斯","Las Vegas",36.17,-115.14,"United States of America"],["波士顿","Boston",42.36,-71.06,"United States of America"],["华盛顿","Washington",38.91,-77.04,"United States of America"],["迈阿密","Miami",25.76,-80.19,"United States of America"],["奥兰多","Orlando",28.54,-81.38,"United States of America"],["新奥尔良","New Orleans",29.95,-90.07,"United States of America"],["丹佛","Denver",39.74,-104.99,"United States of America"],["夏威夷","Honolulu",21.31,-157.86,"United States of America"],["黄石","Yellowstone",44.43,-110.59,"United States of America"],["萨克拉门托","Sacramento",38.58,-121.49,"United States of America"],["戴维斯","Davis",38.54,-121.74,"United States of America"],["温哥华","Vancouver",49.28,-123.12,"Canada"],["多伦多","Toronto",43.65,-79.38,"Canada"],["蒙特利尔","Montreal",45.50,-73.57,"Canada"],["班夫","Banff",51.18,-115.57,"Canada"],["坎昆","Cancun",21.16,-86.85,"Mexico"],["墨西哥城","Mexico City",19.43,-99.13,"Mexico"],["悉尼","Sydney",-33.87,151.21,"Australia"],["墨尔本","Melbourne",-37.81,144.96,"Australia"],["奥克兰","Auckland",-36.85,174.76,"New Zealand"],["皇后镇","Queenstown",-45.03,168.66,"New Zealand"]];
 
+// more places, including the different ways people write the same name
+CITIES.push(...[["伊斯坦布尔","Istanbul",41.01,28.98,"Turkey"],["伊斯坦堡","Istanbul",41.01,28.98,"Turkey"],["卡帕多奇亚","Cappadocia",38.64,34.83,"Turkey"],["卡帕多西亚","Cappadocia",38.64,34.83,"Turkey"],["卡帕多细亚","Cappadocia",38.64,34.83,"Turkey"],["格雷梅","Göreme",38.64,34.83,"Turkey"],["博德鲁姆","Bodrum",37.03,27.43,"Turkey"],["安塔利亚","Antalya",36.90,30.70,"Turkey"],["棉花堡","Pamukkale",37.92,29.12,"Turkey"],["以弗所","Ephesus",37.94,27.34,"Turkey"],["费特希耶","Fethiye",36.62,29.12,"Turkey"],["奈良","Nara",34.69,135.80,"Japan"],["神户","Kobe",34.69,135.20,"Japan"],["福冈","Fukuoka",33.59,130.40,"Japan"],["名古屋","Nagoya",35.18,136.91,"Japan"],["箱根","Hakone",35.23,139.11,"Japan"],["富士山","Mount Fuji",35.36,138.73,"Japan"],["横滨","Yokohama",35.44,139.64,"Japan"],["镰仓","Kamakura",35.32,139.55,"Japan"],["釜山","Busan",35.18,129.08,"South Korea"],["岘港","Da Nang",16.05,108.20,"Vietnam"],["芽庄","Nha Trang",12.24,109.20,"Vietnam"],["苏梅岛","Koh Samui",9.51,100.01,"Thailand"],["甲米","Krabi",8.09,98.91,"Thailand"],["长滩岛","Boracay",11.97,121.92,"Philippines"],["宿务","Cebu",10.32,123.89,"Philippines"],["加德满都","Kathmandu",27.72,85.32,"Nepal"],["阿布扎比","Abu Dhabi",24.45,54.38,"United Arab Emirates"],["多哈","Doha",25.29,51.53,"Qatar"],["马拉喀什","Marrakech",31.63,-8.01,"Morocco"],["开普敦","Cape Town",-33.92,18.42,"South Africa"],["布达佩斯","Budapest",47.50,19.04,"Hungary"],["杜布罗夫尼克","Dubrovnik",42.65,18.09,"Croatia"],["萨尔茨堡","Salzburg",47.81,13.06,"Austria"],["哈尔施塔特","Hallstatt",47.56,13.65,"Austria"],["琉森","Lucerne",47.05,8.31,"Switzerland"],["卢塞恩","Lucerne",47.05,8.31,"Switzerland"],["日内瓦","Geneva",46.20,6.14,"Switzerland"],["布鲁塞尔","Brussels",50.85,4.35,"Belgium"],["哥本哈根","Copenhagen",55.68,12.57,"Denmark"],["斯德哥尔摩","Stockholm",59.33,18.07,"Sweden"],["奥斯陆","Oslo",59.91,10.75,"Norway"],["赫尔辛基","Helsinki",60.17,24.94,"Finland"],["都柏林","Dublin",53.35,-6.26,"Ireland"],["波尔图","Porto",41.16,-8.63,"Portugal"],["塞维利亚","Seville",37.39,-5.98,"Spain"],["那不勒斯","Naples",40.85,14.27,"Italy"],["五渔村","Cinque Terre",44.13,9.70,"Italy"],["阿马尔菲","Amalfi",40.63,14.60,"Italy"],["米科诺斯","Mykonos",37.45,25.33,"Greece"],["费城","Philadelphia",39.95,-75.17,"United States of America"],["圣地亚哥","San Diego",32.72,-117.16,"United States of America"],["波特兰","Portland",45.52,-122.68,"United States of America"],["奥斯汀","Austin",30.27,-97.74,"United States of America"],["纳什维尔","Nashville",36.16,-86.78,"United States of America"],["盐湖城","Salt Lake City",40.76,-111.89,"United States of America"],["大峡谷","Grand Canyon",36.11,-112.11,"United States of America"],["优胜美地","Yosemite",37.87,-119.54,"United States of America"],["尼亚加拉","Niagara Falls",43.08,-79.07,"Canada"],["魁北克","Quebec City",46.81,-71.21,"Canada"],["安克雷奇","Anchorage",61.22,-149.90,"United States of America"],["堪萨斯城","Kansas City",39.10,-94.58,"United States of America"],["孟菲斯","Memphis",35.15,-90.05,"United States of America"],["休斯顿","Houston",29.76,-95.37,"United States of America"],["达拉斯","Dallas",32.78,-96.80,"United States of America"],["亚特兰大","Atlanta",33.75,-84.39,"United States of America"],["布宜诺斯艾利斯","Buenos Aires",-34.60,-58.38,"Argentina"],["利马","Lima",-12.05,-77.04,"Peru"],["库斯科","Cusco",-13.53,-71.97,"Peru"],["马丘比丘","Machu Picchu",-13.16,-72.55,"Peru"],["里约热内卢","Rio de Janeiro",-22.91,-43.17,"Brazil"],["黄山","Huangshan",30.13,118.17,"China"],["桂林","Guilin",25.27,110.29,"China"],["阳朔","Yangshuo",24.78,110.49,"China"],["张家界","Zhangjiajie",29.12,110.48,"China"],["九寨沟","Jiuzhaigou",33.26,103.92,"China"],["苏州","Suzhou",31.30,120.59,"China"],["天津","Tianjin",39.13,117.20,"China"],["大连","Dalian",38.91,121.61,"China"],["珠海","Zhuhai",22.27,113.58,"China"],["福州","Fuzhou",26.07,119.30,"China"],["宁波","Ningbo",29.87,121.54,"China"],["敦煌","Dunhuang",40.14,94.66,"China"],["乌鲁木齐","Urumqi",43.83,87.62,"China"],["贵阳","Guiyang",26.65,106.63,"China"],["海口","Haikou",20.04,110.20,"China"],["郑州","Zhengzhou",34.75,113.63,"China"],["济南","Jinan",36.65,117.12,"China"],["沈阳","Shenyang",41.81,123.43,"China"]]);
+const COUNTRIES_ZH = ['中国','日本','韩国','泰国','越南','新加坡','马来西亚','印度尼西亚','印尼','菲律宾','土耳其','希腊','意大利','法国','西班牙','葡萄牙','英国','德国','瑞士','奥地利','荷兰','比利时','捷克','冰岛','挪威','瑞典','芬兰','丹麦','美国','加拿大','墨西哥','澳大利亚','澳洲','新西兰','埃及','摩洛哥','阿联酋','印度','尼泊尔','秘鲁','巴西','阿根廷','智利','克罗地亚','匈牙利','爱尔兰'];
 let trips = [], home = null, db = null, undoFn = null, pinEls = [];
 let countries = [];
 
@@ -524,12 +527,32 @@ function stripPlace(s) {
   return s.replace(FILLER, ' ').replace(/[\s:：!！?？"“”'‘’()（）]+/g, ' ').trim();
 }
 function splitPlaces(s) {
-  const out = [];
+  const raw = [];
   for (const part of s.split(/\s*(?:、|和|与|及|以及|还有|\+|&|\band\b)\s*/i)) {
-    if (/[一-龥]/.test(part)) out.push(...part.split(/\s+/));
-    else out.push(part.replace(/\s+/g, ' '));
+    if (CJK.test(part)) raw.push(...part.split(/\s+/));
+    else raw.push(part.replace(/\s+/g, ' '));
   }
-  return out.map(x => x.trim()).filter(x => x.length >= 2);
+  const out = [];
+  for (let x of raw.map(x => x.trim()).filter(x => x.length >= 2)) {
+    let ctx = '';
+    // "土耳其的伊斯坦布尔" / "日本东京": the country is only context
+    if (x.includes('的')) { const i = x.lastIndexOf('的'); ctx = x.slice(0, i); x = x.slice(i + 1); }
+    const cn = COUNTRIES_ZH.find(c => x.startsWith(c) && x.length - c.length >= 2);
+    if (cn) { ctx = ctx || cn; x = x.slice(cn.length); }
+    if (x.length < 2) continue;
+    // several known names stuck together without a separator
+    if (CJK.test(x)) {
+      const hits = []; let rest = x;
+      for (const c of [...CITIES].sort((a, b) => b[0].length - a[0].length)) {
+        const i = rest.indexOf(c[0]); if (i < 0) continue;
+        hits.push([x.indexOf(c[0]), c[0]]); rest = rest.replace(c[0], '\u0000'.repeat(c[0].length));
+      }
+      const left = rest.replace(/\u0000/g, '').trim();
+      if (hits.length >= 2 && left.length < 2) { hits.sort((a, b) => a[0] - b[0]).forEach(h => out.push({ name: h[1], ctx })); continue; }
+    }
+    if (!COUNTRIES_ZH.includes(x) || raw.length === 1) out.push({ name: x, ctx });
+  }
+  return out;
 }
 
 function parseText(text) {
@@ -541,7 +564,7 @@ function parseText(text) {
     let from = null, rest = seg;
     const fm = seg.match(/从(.+?)(?:坐飞机|坐高铁|开车)?(?:飞往|飞到|飞去|飞|到|去|回)(.+)/);
     if (fm) { from = stripPlace(fm[1]); rest = fm[2]; }
-    for (const p of splitPlaces(stripPlace(rest))) out.push({ date: date || '', from, to: p });
+    for (const p of splitPlaces(stripPlace(rest))) out.push({ date: date || '', from, to: p.name, ctx: p.ctx });
   }
   return out;
 }
@@ -551,23 +574,28 @@ const GEO_KEY = 'couple-geo-cache-v3';
 let geoCache = {}; try { geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch (e) {}
 let lastNom = 0;
 const CJK = /[\u4e00-\u9fa5]/;
-async function geocode(name) {
+async function geocode(name, ctx = '') {
   if (!name) return null;
   const low = name.toLowerCase();
   const c = CITIES.find(c => c[0] === name || c[1].toLowerCase() === low) || CITIES.find(c => name.includes(c[0]) && c[0].length >= 2);
   if (c) return { name: c[1], lat: c[2], lng: c[3], country: c[4] };
-  if (geoCache[name]) return geoCache[name];
-  const wait = 1100 - (Date.now() - lastNom); if (wait > 0) await new Promise(r => setTimeout(r, wait));
-  lastNom = Date.now();
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&namedetails=1&accept-language=en&q=' + encodeURIComponent(name));
-  if (!r.ok) throw new Error('geo ' + r.status);
-  const j = await r.json();
+  const ck = ctx ? name + '|' + ctx : name;
+  if (geoCache[ck]) return geoCache[ck];
+  const ask = async q => {
+    const wait = 1100 - (Date.now() - lastNom); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    lastNom = Date.now();
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&namedetails=1&accept-language=en&q=' + encodeURIComponent(q));
+    if (!r.ok) throw new Error('geo ' + r.status);
+    return r.json();
+  };
+  let j = await ask(ctx ? name + ' ' + ctx : name);
+  if (!j[0] && ctx) j = await ask(name);
   if (!j[0]) return null;
   const nd = j[0].namedetails || {};
   const en = [nd['name:en'], j[0].name].find(x => x && !CJK.test(x));
   const nice = en ? en.split(/[;；]/)[0] : (CJK.test(name) ? name : name.replace(/(^|\s|-)([a-z])/g, (m, b, c) => b + c.toUpperCase()));
   const p = { name: nice.slice(0, 40), lat: +(+j[0].lat).toFixed(3), lng: +(+j[0].lon).toFixed(3), country: (j[0].address && j[0].address.country) || '' };
-  geoCache[name] = p; try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {}
+  geoCache[ck] = p; try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {}
   return p;
 }
 const okPlace = p => p && typeof p.lat === 'number' && typeof p.lng === 'number' && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 && p.name;
@@ -593,7 +621,7 @@ $('f').addEventListener('submit', async e => {
   const added = [], missed = [];
   try {
     for (const it of items) {
-      const to = await geocode(it.to);
+      const to = await geocode(it.to, it.ctx);
       if (!okPlace(to)) { missed.push(it.to); continue; }
       let from = it.from ? await geocode(it.from) : null;
       if (!okPlace(from)) from = home ? { name: home.name, lat: home.lat, lng: home.lng, country: home.country || '' } : null;
