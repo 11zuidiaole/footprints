@@ -50,8 +50,11 @@ h1{font:400 clamp(32px,4vw,44px)/1.1 "ZCOOL XiaoWei","Noto Serif SC",serif;margi
 .acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* input */
 .bar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));z-index:5}
-form{display:flex;gap:6px;align-items:center;background:var(--panel);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:999px;padding:6px 6px 6px 22px;box-shadow:0 16px 50px rgba(10,5,25,.4)}
-#q{flex:1;background:none;border:0;color:var(--ink);font:300 16px "Noto Sans SC",sans-serif;padding:10px 0;outline:none}
+form{display:flex;gap:6px;align-items:flex-end;background:var(--panel);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:26px;padding:6px 6px 6px 22px;box-shadow:0 16px 50px rgba(10,5,25,.4)}
+#q{flex:1;background:none;border:0;color:var(--ink);font:300 16px/1.5 "Noto Sans SC",sans-serif;padding:10px 0;outline:none;resize:none;max-height:36vh;overflow-y:auto;display:block;align-self:center;scrollbar-width:none}
+#q::-webkit-scrollbar{display:none}
+#mic{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+#mic.hold{transform:scale(1.15)}
 #q::placeholder{color:rgba(255,244,232,.4)}
 button{font:inherit;color:inherit;cursor:pointer}
 .ib{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:var(--ink);flex:none}
@@ -136,7 +139,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <div class="bar" id="bar">
   <form id="f" autocomplete="off">
-    <input id="q" placeholder="比如：2025年5月一起去了京都" aria-label="输入一次旅行">
+    <textarea id="q" rows="1" placeholder="比如：2025年5月一起去了京都" aria-label="输入一次旅行" enterkeyhint="send"></textarea>
     <button class="ib" id="mic" type="button" aria-label="语音输入" hidden>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
     </button>
@@ -614,7 +617,7 @@ $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const text = $('q').value.trim(); if (!text) { $('q').focus(); return; }
   if (!canWrite()) { hint('先在右边用 Google 登录，才能添加', true); return; }
-  if (rec && listening) $('mic').click();
+  stopVoice();
   const items = parseText(text);
   if (!items.length) { hint('没看出地点，试试“2024年8月去了巴塞罗那”这样写', true); return; }
   $('go').disabled = true; hint('正在找这个地方…');
@@ -631,7 +634,7 @@ $('f').addEventListener('submit', async e => {
   $('go').disabled = false;
   if (!added.length) { hint(`没找到“${missed.join('、')}”，换个写法试试，比如加上国家`, true); return; }
   await addTrips(added);
-  $('q').value = '';
+  setQ('');
   if (mob()) showBar(false);
   const t0 = added[added.length - 1];
   fitTo(added.flatMap(t => [t.from, t.to]));
@@ -660,32 +663,56 @@ $('homeForm').addEventListener('submit', async e => {
   finally { $('homeGo').disabled = false; }
 });
 
-// voice: the browser's own speech recognition
+// input box grows with the text so everything stays visible
+function autosize() { const q = $('q'); q.style.height = 'auto'; q.style.height = q.scrollHeight + 'px'; q.scrollTop = q.scrollHeight; }
+function setQ(v) { $('q').value = v; autosize(); }
+$('q').addEventListener('input', autosize);
+$('q').addEventListener('focus', autosize);
+addEventListener('resize', autosize);
+try { document.fonts.ready.then(autosize); } catch (e) {}
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('f').requestSubmit(); } });
+
+// voice: tap to start / tap again to stop, or hold to talk and let go to add
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let rec = null, listening = false;
-if (IOS) {
-  // the keyboard's own dictation on iPhone is far better than the browser's (mixed Chinese/English, fewer dropped words)
-  $('mic').hidden = false;
-  $('mic').onclick = () => { $('q').focus(); hint('点键盘上的 🎤 麦克风说话，中英文混着说也可以'); };
-} else if (SR) {
+let rec = null, listening = false, stopVoice = () => {};
+if (SR) {
   $('mic').hidden = false;
   rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
-  let base = '', done = '', want = false;
-  rec.onstart = () => { listening = true; $('mic').classList.add('on'); hint('在听…说完再点一下麦克风，然后点添加'); };
-  // Chrome stops by itself after a pause; keep listening until the button is pressed again
-  rec.onend = () => { if (want) { try { rec.start(); return; } catch (e) {} } listening = false; $('mic').classList.remove('on'); };
-  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; hint('没有麦克风权限，可以直接打字', true); } };
+  let base = '', done = '', want = false, sendAfter = false, mode = null, downAt = 0;
+  rec.onstart = () => { listening = true; $('mic').classList.add('on'); };
+  // the browser stops by itself after a pause; keep going until the person is done
+  rec.onend = () => {
+    if (want) { try { rec.start(); return; } catch (e) {} }
+    listening = false; mode = null; $('mic').classList.remove('on', 'hold');
+    if (sendAfter) { sendAfter = false; if ($('q').value.trim()) $('f').requestSubmit(); else hint('没听清，再说一次？', true); }
+  };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; sendAfter = false; hint('没有麦克风权限，可以直接打字', true); } };
   rec.onresult = e => {
     let fin = '', live = '';
     for (let i = e.resultIndex; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (live += e.results[i][0].transcript));
-    done += fin; $('q').value = base + done + live;
+    done += fin; setQ(base + done + live);
   };
-  $('mic').onclick = () => {
-    if (listening) { want = false; rec.stop(); return; }
-    base = $('q').value ? $('q').value.trim() + ' ' : ''; done = ''; want = true;
+  const begin = () => {
+    base = $('q').value.trim() ? $('q').value.trim() + ' ' : ''; done = ''; want = true; sendAfter = false;
     try { rec.start(); } catch (err) {}
   };
+  const finish = send => { want = false; sendAfter = send; try { rec.stop(); } catch (e) {} };
+  stopVoice = () => { if (listening || want) finish(false); };
+  $('mic').addEventListener('contextmenu', e => e.preventDefault());
+  $('mic').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (mode === 'tap') { finish(false); hint('说完了，看看对不对，再点添加'); return; }
+    downAt = Date.now(); mode = 'pending'; begin();
+    hint('在听…');
+    setTimeout(() => { if (mode === 'pending') { mode = 'hold'; $('mic').classList.add('hold'); hint('在听…松开就添加'); } }, 350);
+  });
+  const up = () => {
+    if (mode === 'pending') { mode = 'tap'; hint('在听…说完再点一下麦克风'); }
+    else if (mode === 'hold') { $('mic').classList.remove('hold'); finish(true); }
+  };
+  $('mic').addEventListener('pointerup', up);
+  $('mic').addEventListener('pointercancel', up);
+  $('mic').addEventListener('pointerleave', () => { if (mode === 'hold') up(); });
 }
 
 /* ---------- one-time: turn Chinese place names into English ---------- */
