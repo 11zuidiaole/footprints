@@ -20,6 +20,14 @@ body{margin:0;background:radial-gradient(90% 70% at 50% 35%,#3a2d5c 0%,#251c40 4
 #globe{position:fixed;inset:0;touch-action:none}
 #globe canvas{outline:none}
 #arrows{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;line-height:16px;text-shadow:0 0 3px rgba(29,22,49,.95),0 0 8px rgba(29,22,49,.6);will-change:transform}
+.lb-o{font:italic 300 12px/16px "Noto Sans SC",sans-serif;color:rgba(214,204,246,.6);letter-spacing:.22em}
+.lb-c{font:500 10.5px/16px "Noto Sans SC",sans-serif;color:rgba(255,244,232,.72);letter-spacing:.16em;text-transform:uppercase}
+.lb-s{font:400 10px/16px "Noto Sans SC",sans-serif;color:rgba(255,244,232,.5);letter-spacing:.12em;text-transform:uppercase}
+.lb-p{font:400 11.5px/16px "Noto Sans SC",sans-serif;color:rgba(255,244,232,.86)}
+.lb-p::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:rgba(255,244,232,.8);margin:0 5px 2px 0;vertical-align:middle}
+.lb-p.cap{font-weight:500}
 .arr{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;transition:opacity .2s;filter:drop-shadow(0 0 4px rgba(243,163,181,.9))}
 .arr path{fill:#fff4e8}
 .arr.hide{opacity:0}
@@ -117,6 +125,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </head>
 <body>
 <div id="globe" aria-label="可旋转的旅行地球"></div>
+<div id="labels" aria-hidden="true"></div>
 <div id="arrows" aria-hidden="true"></div>
 
 <header class="top">
@@ -280,7 +289,72 @@ function overlay() {
     d.el.classList.toggle('hide', c < 0.22);
   }
 }
-(function loop() { overlay(); requestAnimationFrame(loop); })();
+/* ---------- map labels: more detail the closer you zoom, like Google Maps ---------- */
+let LBL = null, lbPool = [], lbKey = '', linesOn = false, linesData = null;
+// sharper coastlines and borders once zoomed in
+let hiOn = false, countriesHi = null, hiLoading = false;
+function detail(z) {
+  const want = hiOn ? z > 3.9 : z > 4.4;
+  if (want === hiOn) return;
+  hiOn = want;
+  if (want && !countriesHi) {
+    if (hiLoading) return; hiLoading = true;
+    fetch('countries-50m.json').then(r => r.json()).then(j => { countriesHi = j.features; if (hiOn) render(); }).catch(() => {});
+    return;
+  }
+  render();
+}
+fetch('labels.json').then(r => r.json()).then(d => { LBL = d; lbKey = ''; }).catch(() => {});
+const zoomOf = alt => Math.log2(12 / alt);
+function stateLines(z) {
+  const want = z >= 3.9;
+  if (want === linesOn) return;
+  linesOn = want;
+  if (!want) { g.pathsData([]); return; }
+  const show = () => linesOn && g.pathsData(linesData);
+  if (linesData) show();
+  else fetch('states-lines.json').then(r => r.json()).then(d => { linesData = d; show(); }).catch(() => {});
+}
+g.pathPoints(d => d).pathPointLat(q => q[0]).pathPointLng(q => q[1]).pathPointAlt(0.0056)
+  .pathColor(() => 'rgba(255,244,232,0.22)').pathStroke(null).pathTransitionDuration(0);
+function drawLabels(p) {
+  const z = zoomOf(p.altitude);
+  stateLines(z); detail(z);
+  if (!LBL) return;
+  const key = [p.lat.toFixed(3), p.lng.toFixed(3), p.altitude.toFixed(4), innerWidth, innerHeight, pinEls.length].join();
+  if (key === lbKey) return; lbKey = key;
+  const sinA = Math.sin(p.lat * R), cosA = Math.cos(p.lat * R);
+  const placed = [];
+  for (const d of pinEls) if (d.el && !d.el.classList.contains('hide')) for (const part of d.el.children) { const r = part.getBoundingClientRect(); if (r.width) placed.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); }
+  const hits = (a) => placed.some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
+  const out = [], W = innerWidth, H = innerHeight, MAX = innerWidth < 600 ? 45 : 90;
+  const tryAdd = (name, lat, lng, cls, cw, left) => {
+    if (out.length >= MAX) return;
+    const c = sinA * Math.sin(lat * R) + cosA * Math.cos(lat * R) * Math.cos((p.lng - lng) * R);
+    if (c < 0.42) return;
+    const s = g.getScreenCoords(lat, lng, 0.006);
+    if (!s || s.x < -40 || s.y < 60 || s.x > W + 40 || s.y > H - (W < 700 ? 100 : 24)) return;
+    const w = name.length * cw + (left ? 10 : 0);
+    const r = left ? [s.x - 5, s.y - 9, s.x - 5 + w, s.y + 9] : [s.x - w / 2, s.y - 9, s.x + w / 2, s.y + 9];
+    if (r[0] < 4 || r[2] > W - 4 || hits(r)) return;
+    placed.push(r); out.push({ name, cls, x: r[0], y: r[1] + 1 });
+  };
+  for (const o of LBL.O) { if (o[4] ? o[3] > z + 0.5 : o[3] > z - 1.2) continue; tryAdd(o[0], o[1], o[2], 'lb lb-o', 8.6); }
+  for (const c of LBL.C) { if (c[3] > z + 0.6) break; tryAdd(c[0], c[1], c[2], 'lb lb-c', 9); }
+  for (const c of LBL.P) { if (c[3] > z - 0.15) break; tryAdd(c[0], c[1], c[2], c[4] ? 'lb lb-p cap' : 'lb lb-p', 6.6, true); }
+  for (const st of LBL.S) { if (st[3] > z - 0.1) break; tryAdd(st[0], st[1], st[2], 'lb lb-s', 7.2); }
+  const box = $('labels');
+  while (lbPool.length < out.length) { const e = document.createElement('div'); box.appendChild(e); lbPool.push(e); }
+  lbPool.forEach((e, i) => {
+    const o = out[i];
+    if (!o) { if (e.style.display !== 'none') e.style.display = 'none'; return; }
+    e.style.display = '';
+    if (e.className !== o.cls) e.className = o.cls;
+    if (e.textContent !== o.name) e.textContent = o.name;
+    e.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px)`;
+  });
+}
+(function loop() { overlay(); try { drawLabels(g.pointOfView()); } catch (e) {} requestAnimationFrame(loop); })();
 g.onZoom(() => overlay());
 
 /* ---------- order: by date, then by the order you said them ---------- */
@@ -402,7 +476,7 @@ function render() {
     if (seen.has(t.to.name)) continue; seen.add(t.to.name);
     cityShapes.push({ type: 'Feature', properties: { city: true, n: t.to.name }, geometry: shapes[t.to.name] || circle(t.to, 18) });
   }
-  if (countries.length) g.polygonsData(countries.concat(cityShapes));
+  if (countries.length) g.polygonsData((hiOn && countriesHi ? countriesHi : countries).concat(cityShapes));
   loadShapes(sorted.map(t => t.to));
   if (!didFit && sorted.length) { didFit = true; fitTo(sorted.map(t => t.to), 1800); }
 
