@@ -827,8 +827,11 @@ if (CFG && CFG.apiKey && window.firebase) {
   firebase.initializeApp(CFG);
   fs = firebase.firestore(); auth = firebase.auth();
   $('acct').hidden = false;
+  // Google sign-in does not work inside apps' built-in browsers (WeChat, Instagram, Xiaohongshu...)
+  const inApp = /MicroMessenger|WeChat|Instagram|FBAN|FBAV|Line\/|XHS|xhsdiscover|Weibo|QQ\/|DingTalk|Snapchat|TikTok|musical_ly|Bytedance|Messenger/i.test(navigator.userAgent);
   $('authBtn').onclick = () => {
     if (user) { auth.signOut(); return; }
+    if (inApp) { hint('这个 App 里的浏览器不支持 Google 登录。点右上角「…」选「在浏览器打开」，用 Safari 或 Chrome 打开再登录', true); openSheet && openSheet(false); return; }
     const prov = new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(prov).catch(e => {
       if (/popup|operation-not-supported/.test(e.code || '')) auth.signInWithRedirect(prov);
