@@ -23,7 +23,7 @@ body{margin:0;background:radial-gradient(90% 70% at 50% 35%,#3a2d5c 0%,#251c40 4
 #labels{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .lb{position:absolute;left:0;top:0;white-space:nowrap;line-height:16px;text-shadow:0 0 3px rgba(29,22,49,.95),0 0 8px rgba(29,22,49,.6);will-change:transform}
 .lb-o{font:italic 300 12px/16px "Noto Sans SC",sans-serif;color:rgba(214,204,246,.6);letter-spacing:.22em}
-.lb-c{font:500 10.5px/16px "Noto Sans SC",sans-serif;color:rgba(255,244,232,.72);letter-spacing:.16em;text-transform:uppercase}
+.lb-c{font:500 10px/16px "Noto Sans SC",sans-serif;color:rgba(255,244,232,.58);letter-spacing:.16em;text-transform:uppercase}
 .lb-s{font:400 10px/16px "Noto Sans SC",sans-serif;color:rgba(255,244,232,.5);letter-spacing:.12em;text-transform:uppercase}
 .lb-p{font:400 11.5px/16px "Noto Sans SC",sans-serif;color:rgba(255,244,232,.86)}
 .lb-p::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:rgba(255,244,232,.8);margin:0 5px 2px 0;vertical-align:middle}
@@ -327,22 +327,23 @@ function drawLabels(p) {
   const placed = [];
   for (const d of pinEls) if (d.el && !d.el.classList.contains('hide')) for (const part of d.el.children) { const r = part.getBoundingClientRect(); if (r.width) placed.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); }
   const hits = (a) => placed.some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
-  const out = [], W = innerWidth, H = innerHeight, MAX = innerWidth < 600 ? 45 : 90;
+  const out = [], W = innerWidth, H = innerHeight, MAX = innerWidth < 600 ? 14 : 34;
   const tryAdd = (name, lat, lng, cls, cw, left) => {
     if (out.length >= MAX) return;
     const c = sinA * Math.sin(lat * R) + cosA * Math.cos(lat * R) * Math.cos((p.lng - lng) * R);
-    if (c < 0.42) return;
+    if (c < 0.55) return;
     const s = g.getScreenCoords(lat, lng, 0.006);
-    if (!s || s.x < -40 || s.y < 60 || s.x > W + 40 || s.y > H - (W < 700 ? 100 : 24)) return;
+    if (!s || s.x < -40 || s.y < 105 || s.x > W + 40 || s.y > H - (W < 700 ? 100 : 24)) return;
     const w = name.length * cw + (left ? 10 : 0);
     const r = left ? [s.x - 5, s.y - 9, s.x - 5 + w, s.y + 9] : [s.x - w / 2, s.y - 9, s.x + w / 2, s.y + 9];
-    if (r[0] < 4 || r[2] > W - 4 || hits(r)) return;
+    const pad = [r[0] - 18, r[1] - 16, r[2] + 18, r[3] + 16];
+    if (r[0] < 4 || r[2] > W - 4 || hits(pad)) return;
     placed.push(r); out.push({ name, cls, x: r[0], y: r[1] + 1 });
   };
-  for (const o of LBL.O) { if (o[4] ? o[3] > z + 0.5 : o[3] > z - 1.2) continue; tryAdd(o[0], o[1], o[2], 'lb lb-o', 8.6); }
-  for (const c of LBL.C) { if (c[3] > z + 0.6) break; tryAdd(c[0], c[1], c[2], 'lb lb-c', 9); }
-  for (const c of LBL.P) { if (c[3] > z - 0.15) break; tryAdd(c[0], c[1], c[2], c[4] ? 'lb lb-p cap' : 'lb lb-p', 6.6, true); }
-  for (const st of LBL.S) { if (st[3] > z - 0.1) break; tryAdd(st[0], st[1], st[2], 'lb lb-s', 7.2); }
+  for (const o of LBL.O) { if (o[4] ? o[3] > z - 0.3 : o[3] > z - 2) continue; tryAdd(o[0], o[1], o[2], 'lb lb-o', 8.6); }
+  for (const c of LBL.C) { if (c[3] > z - 0.7) break; tryAdd(c[0], c[1], c[2], 'lb lb-c', 9); }
+  for (const c of LBL.P) { if (c[3] > z - 0.8) break; tryAdd(c[0], c[1], c[2], c[4] ? 'lb lb-p cap' : 'lb lb-p', 6.6, true); }
+  for (const st of LBL.S) { if (st[3] > z - 0.6) break; tryAdd(st[0], st[1], st[2], 'lb lb-s', 7.2); }
   const box = $('labels');
   while (lbPool.length < out.length) { const e = document.createElement('div'); box.appendChild(e); lbPool.push(e); }
   lbPool.forEach((e, i) => {
