@@ -586,7 +586,7 @@ $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const text = $('q').value.trim(); if (!text) { $('q').focus(); return; }
   if (!canWrite()) { hint('先在右边用 Google 登录，才能添加', true); return; }
-  if (rec && listening) rec.stop();
+  if (rec && listening) $('mic').click();
   const items = parseText(text);
   if (!items.length) { hint('没看出地点，试试“2024年8月去了巴塞罗那”这样写', true); return; }
   $('go').disabled = true; hint('正在找这个地方…');
@@ -634,18 +634,28 @@ $('homeForm').addEventListener('submit', async e => {
 
 // voice: the browser's own speech recognition
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let rec = null, listening = false;
-if (SR) {
+if (IOS) {
+  // the keyboard's own dictation on iPhone is far better than the browser's (mixed Chinese/English, fewer dropped words)
   $('mic').hidden = false;
-  rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = true;
-  let base = '';
+  $('mic').onclick = () => { $('q').focus(); hint('点键盘上的 🎤 麦克风说话，中英文混着说也可以'); };
+} else if (SR) {
+  $('mic').hidden = false;
+  rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+  let base = '', done = '', want = false;
   rec.onstart = () => { listening = true; $('mic').classList.add('on'); hint('在听…说完再点一下麦克风，然后点添加'); };
-  rec.onend = () => { listening = false; $('mic').classList.remove('on'); };
-  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') hint('没有麦克风权限，可以直接打字', true); };
-  rec.onresult = e => { let s = ''; for (const r of e.results) s += r[0].transcript; $('q').value = base + s; };
+  // Chrome stops by itself after a pause; keep listening until the button is pressed again
+  rec.onend = () => { if (want) { try { rec.start(); return; } catch (e) {} } listening = false; $('mic').classList.remove('on'); };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; hint('没有麦克风权限，可以直接打字', true); } };
+  rec.onresult = e => {
+    let fin = '', live = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (live += e.results[i][0].transcript));
+    done += fin; $('q').value = base + done + live;
+  };
   $('mic').onclick = () => {
-    if (listening) { rec.stop(); return; }
-    base = $('q').value ? $('q').value.trim() + ' ' : '';
+    if (listening) { want = false; rec.stop(); return; }
+    base = $('q').value ? $('q').value.trim() + ' ' : ''; done = ''; want = true;
     try { rec.start(); } catch (err) {}
   };
 }
